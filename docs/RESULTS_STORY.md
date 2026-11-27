@@ -34,50 +34,73 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
 - **Attempt 3** (the baseline recipe with the HA training fix): 75.4%, $1,115, about **10 points below
   the baseline**. One run per version, so this is at least partly run-to-run noise. The HA was the
   weak spot (44% recall on pancreatitis).
-- **H1, test choice** (the baseline HA kept; only the tests change; `docs/HYPOTHESIS_H1.md`):
+- **H1: does the DA's choice of tests matter?** (`docs/HYPOTHESIS_H1.md`)
+  - **Hypothesis:** most of the system's accuracy comes from *how many* tests are ordered and from the
+    HA reading them, not from *which* tests the DA chooses, so ordering the same number of tests at
+    random gives nearly the same accuracy. (Supported if "DA's tests minus random tests" lies within
+    ±5 points.) Motivated by LDTL, where a random planner with a strong diagnoser beat LA-CDM.
+  - **Setup:** the baseline HA kept; only the tests change.
   - With the DA's tests: **87.1%**; with random tests of the same number: 64.6%. **+22.5 points**
     [+16.7, +28.3], McNemar p < 0.001; attempt 3 replicated it (+9.6 [+4.6, +14.6]).
   - All tests: 86.2% at about 3× the cost.
-  - **The DA picks good tests. The ceiling is the HA.**
-- **H2, the separately fine-tuned HA** (SFT on its own, then frozen) vs the baseline HA, each alone
-  on identical records (separately fine-tuned **vs** baseline HA, then the difference):
+  - **Verdict: rejected.** The DA picks good tests. The ceiling is the HA.
+- **H2: is a separately fine-tuned HA a better diagnoser?** (`docs/HYPOTHESIS_H2.md`)
+  - **Hypothesis:** an HA with its own LoRA adapter, trained alone by supervised fine-tuning on full
+    and partial patient records and then frozen, diagnoses better than the HA inside the LA-CDM
+    shared adapter, given exactly the same test results.
+  - Results, each HA alone on identical records (separately fine-tuned **vs** baseline HA, then the difference):
   - **History only (no tests): 78.3% vs 63.3%, +15.0 points** [+8.7, +21.3].
   - **Random tests (same number as the baseline DA ordered): 80.8% vs 64.6%, +16.2** [+10.0, +22.1].
   - The baseline DA's tests: 88.8% vs 87.9%, +0.9 (not significant).
   - All tests: 90.0% vs 87.9%, +2.1 [−2.1, +6.2], not significant.
   - ECE (all tests): 4.5% vs 5.6%.
   - A pre-registered stability check failed: two seeds differ by 3.7 points on all tests (p = 0.022).
-  - **A much better diagnoser from partial records.**
-- **Step 2** (baseline DA + separately fine-tuned HA, no retraining; `docs/STEP2_COMBINED.md`) vs baseline:
+  - **Verdict: supported for partial records** (no tests, random tests); no detectable difference
+    with the DA's tests or with all tests. A much better diagnoser from partial records.
+- **Step 2: does the better HA make the existing system better?** (baseline DA + separately fine-tuned
+  HA, no retraining; `docs/STEP2_COMBINED.md`) vs baseline:
   - DA accuracy **+0.0** [−3.8, +3.7]; HA final hypothesis +2.1 [−1.7, +5.8]; cost +$27 [−30, +91].
     None significant.
   - Calibration much better: ECE 14.8% → 5.2%, AUROC 0.750 → 0.936.
-  - **A better HA alone doesn't make the system more accurate.**
-- **H3a** (a new DA trained against the frozen separately fine-tuned HA; step 700 chosen;
-  `docs/HYPOTHESIS_H3.md`):
+  - **Answer: no.** A better HA alone doesn't make the system more accurate.
+- **H3: does a DA trained against a fixed, well-calibrated HA do better?** (`docs/HYPOTHESIS_H3.md`)
+  - **Hypothesis:** training the DA against a fixed, well-calibrated HA gives a better DA than training
+    it together with the HA in one shared adapter. (An arm is supported if the 95% CI of its accuracy
+    gain is entirely above 0.) Two arms separate the effect of the HA from that of the reward:
+    **H3a** changes only the HA; **H3b** also adds a reward for raising the HA's belief in the right disease.
+- **H3a** (a new DA trained against the frozen separately fine-tuned HA, original reward; step 700 chosen):
   - Test **85.8%**, HA final 88.3%, 1.27 tests, **$1,025**.
   - vs step 2: accuracy +0.4 [−2.5, +3.3] (p = 1.00), **cost −$260** [−348, −182] (p < 0.001).
   - **vs baseline directly (A5): accuracy 85.8% vs 85.4%, +0.4 [−3.8, +4.6], not significant;
     cost $1,025 vs $1,259, −$234 [−305, −170], Holm p = 0.003.** On external data it was also
     significantly cheaper (below).
-  - **The best system: same accuracy, about 19% cheaper than the baseline.**
+  - **Verdict: not supported on accuracy** (no detectable gain), but about 19% cheaper than the
+    baseline at the same accuracy: the best accuracy–cost trade-off.
 - **H3b** (H3a plus a reward for raising the HA's belief; step 700):
   - 74.6%, $536, 2.10 tests.
   - vs step 2 (85.4%): **−10.8 points** [−16.7, −5.4]; vs H3a (85.8%): −11.2 [−16.2, −6.2];
     vs baseline (85.4%, A5): −10.8 [−16.7, −5.0], Holm p = 0.004. All p < 0.001 before correction.
   - It nearly stopped ordering CT (1.7% vs 66.7%).
-  - **That reward is gamed with cheap, uninformative tests.**
-- **H4a, the CLM HA alone** (frozen Llama + separately fine-tuned adapter + contrastive heads;
-  `docs/HYPOTHESIS_H4.md`):
+  - **Verdict: rejected (worse).** That reward is gamed with cheap, uninformative tests.
+- **H4: does a contrastive (CLM) HA that learns alongside the DA help?** (`docs/HYPOTHESIS_H4.md`)
+  - **Hypothesis:** a contrastive HA (a frozen Llama embeds the patient state; two small trained heads
+    match it to the diseases) diagnoses at least as well as the separately fine-tuned HA (**H4a**,
+    non-inferior if the CI's lower bound is above −3 points), and a new DA trained while that HA keeps
+    learning beats one trained against a frozen copy (**H4c**, CI above 0). **H4b** (the baseline DA
+    with the CLM HA) is informative only.
+- **H4a, the CLM HA alone** (frozen Llama + separately fine-tuned adapter + contrastive heads):
   - Baseline DA's records: **89.2%** vs the separately fine-tuned HA's 88.8%: +0.4 [−1.3, +2.1],
     **non-inferior** (margin −3). vs the baseline HA: +1.3 [−2.5, +5.0], p = 0.66.
   - ECE 6.3% vs 4.6%.
   - Accuracy mostly **inherited** from the separately fine-tuned adapter: on plain Llama the CLM HA
     reached 85.4%.
+  - **Verdict: supported (non-inferior),** but not better.
 - **H4b** (baseline DA + CLM HA, no retraining) vs baseline:
   - **82.9% vs 85.4%:** −2.5 [−6.2, +1.2], p = 0.31; cost $1,235 vs $1,259, not significant.
     Also −2.5 vs step 2 (p = 0.15).
   - CLM confidence much better than the baseline HA's (AUROC 0.915 vs 0.750).
+  - **Verdict: informative only (no rule).** Swapping in the CLM HA without retraining neither
+    helped nor clearly hurt.
 - **H4c** (a new DA trained with the CLM HA, 700 steps):
   - **Joint** (heads learn every step; step 600): **84.2%**, HA final 87.5%, $1,189.
   - **Frozen** (heads fixed; step 400): **82.1%**, $1,434.
@@ -87,8 +110,9 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
   - **vs baseline (A5):** joint 84.2% vs 85.4%, −1.2 [−6.2, +4.2]; frozen 82.1% vs 85.4%, −3.3
     [−8.3, +1.7]. Neither significant. Frozen costs $175 more (p < 0.001); joint $70 less (p = 0.075).
   - Joint matches the paper's 81.3% class-mean accuracy at lower cost.
-- **External validation** (Edward's 152 published case reports, not MIMIC; each system run once;
-  paired against the baseline; `edward/README.md`):
+  - **Verdict: not supported.** Learning together gave no detectable gain over frozen heads.
+- **External validation: do the systems hold up on patients outside MIMIC?** (Edward's 152 published
+  case reports; each fixed system run once, nothing tuned; paired against the baseline; `edward/README.md`):
   - **Baseline 86.8%.**
   - **H3a 89.5%:** +2.6 [−3.3, +7.9], not significant; **−$298** [−401, −203], **p < 0.001**. The cost
     result replicates on new data.
@@ -97,14 +121,18 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
     established; its HA dropped too.
   - The set is probably easier than MIMIC (radiology names the answer for 37% of patients), so the
     claim is "generalises at least as well", not "better".
+  - **Answer: yes for the baseline, H3a and H4b;** H4c joint probably not (its HA dropped too).
 - **A pattern across every system,** MIMIC and external:
   - The HA's final hypothesis is **as accurate as or more accurate than** the DA's diagnosis: 87–92% vs 79–90%.
   - The DA overrides a correct HA more often than it corrects a wrong one.
   - On external data, "always use the HA's answer" was 2.6–3.3 points better in every system. Each
     difference is small and not significant alone (for example 4 vs 0, p ≈ 0.13).
-- **A1, "defer to the HA" on MIMIC** (pre-registered; `docs/FINAL_ANALYSES.md`): using the HA's final
-  hypothesis as the diagnosis was **ahead of the DA in all 7 systems** (+1.7 to +6.7 points) and never
-  behind:
+- **A1: would using the HA's final hypothesis as the diagnosis ("defer") beat the DA's own diagnosis?**
+  (`docs/FINAL_ANALYSES.md`)
+  - **Rule (pre-registered):** "defer" is supported for a system if it is ahead of the DA with
+    Holm-corrected p < 0.05 (exact McNemar, 7 systems). Secondary: "fallback" (the HA only when the
+    DA gave no diagnosis) and a confidence threshold chosen on validation.
+  - "Defer" was **ahead of the DA in all 7 systems** (+1.7 to +6.7 points) and never behind:
   - baseline 85.4 → 87.1; step 2 85.4 → **89.2**; H3a 85.8 → 88.3; H3b 74.6 → 78.3; H4b 82.9 → 88.8;
     H4c joint 84.2 → 87.5; H4c frozen 82.1 → 88.8.
   - Significant after Holm only for **H4c frozen (+18/−2 patients, Holm p = 0.003)**; H4b was
@@ -112,37 +140,53 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
   - A validation-chosen confidence threshold deferred almost always, so it added nothing beyond "defer".
   - **The weak DA (A4b; frozen arm at step 200):** DA 78.3%, but its HA's final hypothesis 89.2%,
     a 10.9-point gap. Even a weak DA gathers tests from which the HA reaches about 89%.
-  - **Takeaway:** the system's last step, the DA's final decision, loses accuracy; the HA's answer is
-    the better diagnosis in every system.
-- **A2, confidence bounds from 10 CLM heads** (Xuefeng's LCB/UCB idea):
+  - **Verdict: supported for 1 of 7 systems** (H4c frozen); the direction is the same in all 7. The
+    system's last step, the DA's final decision, loses accuracy; the HA's answer is the better
+    diagnosis in every system.
+- **A2: can an ensemble of CLM heads give useful confidence bounds?** (Xuefeng's LCB/UCB idea)
+  - **Question (descriptive, fixed in advance):** do bounds (mean ± 2 SD over 10 sets of heads) flag
+    the HA's errors better than its plain confidence, and does "get more tests when not decisive" help?
   - Ensembling keeps accuracy (89.2% vs 88.8%) and **improves calibration** on every record set
     (baseline DA's records: ECE 5.4% vs 7.0%).
   - The bounds split records cleanly: "decisive" ones 93.7% correct, "non-decisive" ones 36.8%.
     But they flag errors **no better than the plain confidence** (AUROC 0.936 vs 0.933, n.s.).
   - "Get all tests when not decisive" (offline sketch): 89.2% → 90.0% (n.s.) for +$235 per case.
     The HA's remaining errors are not fixed by more tests (all tests: 90.4% at $4,082).
-- **A3, combining HAs** (equal-weight averages of the HAs' probabilities): **no combination beat the
-  separately fine-tuned HA** on any record set (on the baseline DA's records, best 89.6% vs 88.8%,
-  n.s.). Averaging it with the baseline HA gave the best calibration (ECE 1.9% vs 3.5%).
-- **A4a, the DA with the HA hidden** (the HA still computed from the DA's tests, but not shown to the DA):
+  - **Answer:** better calibration, and a clean "unsure" flag, but **no better than plain confidence**,
+    and testing more barely helps.
+- **A3: does averaging HAs beat the best single HA?**
+  - **Rule (pre-registered):** four fixed equal-weight averages vs the separately fine-tuned HA on the
+    baseline DA's records, exact McNemar with Holm.
+  - **No combination beat the separately fine-tuned HA** on any record set (on the baseline DA's
+    records, best 89.6% vs 88.8%, n.s.). Averaging it with the baseline HA gave the best calibration
+    (ECE 1.9% vs 3.5%).
+  - **Verdict: no accuracy gain.**
+- **A4a: how much do the DAs rely on the HA?** (the HA still computed from the DA's tests, but not
+  shown to the DA; descriptive, compared paired with the same DA with the HA shown):
   - Baseline DA: **85.4% → 59.2%** (−26.2 [−32.9, −20.0], p < 0.001), with 25% of patients undiagnosed.
     H3a's DA: **85.8% → 73.3%** (−12.5 [−17.5, −7.1], p < 0.001).
   - But the HA's answer from those same tests stayed at **89.6% / 87.5%**, unchanged.
   - **The DAs rely on the HA to diagnose, not to choose tests.** The HA's value is its diagnosis.
     (Caveat: these DAs were trained with the HA, so this measures reliance, not a DA trained without one.)
-- **A6, "H3a + defer" vs the baseline** (H3a's DA chooses the tests; its frozen separately fine-tuned
-  HA's final hypothesis is the diagnosis; both parts fixed before this test):
+- **A6: is "H3a + defer" more accurate than the baseline?** (H3a's DA chooses the tests; its frozen
+  separately fine-tuned HA's final hypothesis is the diagnosis; both parts fixed before this test)
+  - **Rule (pre-registered):** better if the 95% CI of the accuracy difference vs the baseline is
+    entirely above 0 (MIMIC, primary).
   - MIMIC: **88.3% vs 85.4%, +2.9 [−1.7, +7.5]** (+20/−13 patients), p = 0.30. External: 92.1% vs
     86.8%, +5.3 [0.0, +11.2], p = 0.12.
-  - **Not significantly more accurate**, but leaning positive on both data sets, at **$1,025 vs $1,259**
-    (−$234, significant). The strongest system we have: at least as accurate as the paper's method and
-    about 19% cheaper.
-- **A5, every system vs the baseline:** **no system is more accurate than the baseline.** Only H3b is
-  less accurate (−10.8, significant). H3a is the only one significantly cheaper (−$234).
+  - **Verdict: not better by the rule** (the CI includes 0), but leaning positive on both data sets, at
+    **$1,025 vs $1,259** (−$234, significant). The strongest system we have: at least as accurate as
+    the paper's method and about 19% cheaper.
+- **A5: is any system more accurate than the baseline?** (every system vs the baseline on MIMIC,
+  paired, Holm over 6; descriptive)
+  - **Answer: no.** Only H3b is less accurate (−10.8, significant). H3a is the only one significantly
+    cheaper (−$234).
 - **The resume bug** (found during H4): restarting a two-adapter run silently reset the DA to untrained.
   - It **explains H3's late "instability"**, correcting Week 8.
   - No reported result is affected: every chosen checkpoint was saved before any restart.
-- **Training longer** (exploratory; frozen arm extended to 1,900 steps; `docs/HYPOTHESIS_H4.md`):
+- **Training longer: does training on (nearly) all patients help?** (exploratory, decided after the
+  700-step results; both H4c arms extended to 1,900 steps; `docs/HYPOTHESIS_H4.md`). **Answer: no.**
+  Every long run converged on spending as little as possible:
   - Validation rose from 70.0% (best within 700 steps) to **76.4% at step 1,100**.
   - **On test, step 1,100 scored 78.8% while ordering no tests at all ($0 per case).** The DA had
     learned to diagnose from the history alone, trading accuracy for zero cost: −7.1 vs H3a (Holm
@@ -158,23 +202,27 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
     spending, either no tests or cheap ones.**
   - The joint arm's accidental repeat of steps 100–700 differed from the original by up to 10.7
     points at the same step: direct evidence of **run-to-run noise**.
-- **H3c, a DA trained to never override the HA** (`docs/HYPOTHESIS_H3C.md`): a new DA trained against the
-  frozen separately fine-tuned HA, where the HA's hypothesis was always recorded as the diagnosis (the
-  DA only chose tests and when to stop). Step 500 chosen on validation (70.6%, 1.63 tests).
+- **H3c: does training the DA to defer beat deferring afterwards?** (`docs/HYPOTHESIS_H3C.md`)
+  - **Hypothesis:** a new DA trained against the frozen separately fine-tuned HA, where the HA's hypothesis
+    is always recorded as the diagnosis (the DA only chooses tests and when to stop), beats "H3a +
+    defer" (the same HA, deferral applied only after training). Supported if the CI is above 0.
+  - Step 500 chosen on validation (70.6%, 1.63 tests).
   - **Test: 83.8%**, 1.67 tests, $1,035.
   - **vs H3a + defer (88.3%, primary): −4.6 [−7.5, −1.7], +1/−12 patients, p = 0.003: worse.** vs
     baseline −1.7 and vs H3a −2.1 (both n.s.).
-  - **Training the DA with deferral built in was worse than training it to diagnose and deferring
-    afterwards.** Single run; one plausible reason is a weaker learning signal when its own diagnosis
-    does not count.
+  - **Verdict: rejected (worse).** Training the DA with deferral built in was worse than training it to
+    diagnose and deferring afterwards. Single run; one plausible reason is a weaker learning signal
+    when its own diagnosis does not count.
 - **Why longer training skips tests (the reward):** a correct diagnosis earns +1.0, while a CT costs
   −0.128 and an ultrasound −0.126. The separately fine-tuned HA is about 78% right from the history alone
   and about 88% with tests, so +10 points of accuracy cost about one CT, and spending nothing scores at
   least as well (frozen step 1,100's 78.8% at $0 beats H3a's 85.8% at $1,025 in reward). **A better HA
   made tests less valuable to a cost-sensitive DA.**
-- **Pending: H3d** (`docs/HYPOTHESIS_H3D.md`): H3a with the **test-cost weight halved** (a CT then
-  costs about 6 accuracy points of reward instead of 13). Base design **plain** (H3a), because H3c scored
-  below 88.3%. Training now; results expected Friday.
+- **Pending: H3d, does a lower test-cost weight buy accuracy?** (`docs/HYPOTHESIS_H3D.md`)
+  - **Hypothesis:** H3a with the **test-cost weight halved** (a CT then costs about 6 accuracy points of
+    reward instead of 13) is more accurate than H3a. Supported if the CI is above 0; the cost increase
+    is reported alongside.
+  - Base design **plain** (H3a), because H3c scored below 88.3%. Training now; results expected Friday.
 
 ## Where the details are
 
