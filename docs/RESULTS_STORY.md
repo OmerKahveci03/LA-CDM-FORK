@@ -218,6 +218,9 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
   and about 88% with tests, so +10 points of accuracy cost about one CT, and spending nothing scores at
   least as well (frozen step 1,100's 78.8% at $0 beats H3a's 85.8% at $1,025 in reward). **A better HA
   made tests less valuable to a cost-sensitive DA.**
+- **Pending: A7, how good is a DA trained without any HA?** (`docs/ABLATION_A7_SOLO_DA.md`; exploratory,
+  700 steps): a new DA that never sees a hypothesis (the HA is computed silently for measurement),
+  compared with H3a at the same budget. Primary: does the HA help the DA *learn*?
 - **Pending: H3d, does a lower test-cost weight buy accuracy?** (`docs/HYPOTHESIS_H3D.md`)
   - **Hypothesis:** H3a with the **test-cost weight halved** (a CT then costs about 6 accuracy points of
     reward instead of 13) is more accurate than H3a. Supported if the CI is above 0; the cost increase
