@@ -29,7 +29,11 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
   - The DA and HA share one LoRA adapter and train jointly, as in the paper.
   - Test: **85.4%** [80.4, 89.3], class-mean 84.3% [79.3, 89.2], **$1,259** per case, 1.19 tests,
     HA final hypothesis 87.1%, HA ECE 14.8%, confidence AUROC 0.750.
-  - **Matches the paper:** its 81.3% class-mean accuracy and $1,296 cost lie inside our 95% CIs.
+  - **Matches the paper:** its 81.3% mean per-class accuracy and $1,295.61 average test cost lie inside
+    our 95% CIs. Source: LA-CDM arXiv **v3** (2026-02-28), Table 1, with the test-cost reward (micro F1 84.1,
+    macro F1 81.3; without the cost reward 82.3% at $1,427.85, Table 2). The paper reports mean per-class
+    accuracy, not overall accuracy, so compare it with our 84.3%, not 85.4%. (arXiv v1, June 2025, had no
+    cost reward and reported 73.3%.)
   - **The reference for everything below.**
 - **Attempt 3** (the baseline recipe with the HA training fix): 75.4%, $1,115, about **10 points below
   the baseline**. One run per version, so this is at least partly run-to-run noise. The HA was the

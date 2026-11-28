@@ -43,7 +43,7 @@ in Language-Agent Clinical Decision Making}
 \end{icmlauthorlist}
 
 \icmlaffiliation{ufl}{University of Florida, Gainesville, FL, USA}
-\icmlcorrespondingauthor{Omer Kahveci}{TODO-email@ufl.edu}
+\icmlcorrespondingauthor{Omer Kahveci}{omerkahveci@ufl.edu}
 
 \icmlkeywords{clinical decision making, language agents, reinforcement learning, MIMIC}
 
@@ -58,7 +58,8 @@ in Language-Agent Clinical Decision Making}
 LA-CDM trains a large language model to diagnose abdominal pain sequentially: a \emph{decision agent}
 (DA) orders tests and diagnoses, guided by a \emph{hypothesis agent} (HA) that states its current belief,
 with both roles sharing one LoRA adapter trained jointly with reinforcement learning. We reproduce
-LA-CDM on MIMIC-CDM (85.4\% accuracy at \$1,259 per case, matching the published result) and ask where
+LA-CDM on MIMIC-CDM (85.4\% accuracy and 84.3\% mean per-class accuracy at \$1,259 per case; the published
+81.3\% mean per-class accuracy at \$1,296 lies within our 95\% intervals) and ask where
 its errors come from through a sequence of pre-registered experiments. The DA's test choices are
 good: replacing them with random tests of the same number costs 22.5 points. The weak link is the
 diagnosis. An HA fine-tuned on its own and then frozen is 15--16 points more accurate on incomplete
@@ -94,8 +95,8 @@ This paper takes the reproduction as a starting point and asks a narrow question
 decision rule, before its results existed, and every checkpoint was chosen on validation. Our findings:
 
 \begin{itemize}
-\item \textbf{Reproduction.} Our LA-CDM reaches 85.4\% test accuracy at \$1,259 per case; the paper's
-class-mean accuracy and cost lie inside our 95\% intervals (\cref{sec:repro}).
+\item \textbf{Reproduction.} Our LA-CDM reaches 85.4\% test accuracy (84.3\% mean per-class) at \$1,259
+per case; the paper's mean per-class accuracy and cost lie inside our 95\% intervals (\cref{sec:repro}).
 \item \textbf{The search is good; the diagnosis is the limit.} The DA's tests beat random tests of the same
 number by 22.5 points, but even with every test the HA reaches only 86--90\% (\cref{sec:h1}).
 \item \textbf{Decoupling helps cost, not accuracy.} An HA fine-tuned on its own, then frozen, is far
@@ -150,8 +151,9 @@ every test the HA states a hypothesis and a confidence on a 0--10 scale. Episode
 format, or exceed 13 turns or the length limit, end undiagnosed and count as wrong.
 
 \textbf{Reward.} A correct diagnosis earns $+1$, a well-formatted episode $+1$, and each test costs a
-fixed amount proportional to its price, e.g.\ $-0.128$ for CT, $-0.126$ for ultrasound, $-0.48$ for MRI and
-$-0.007$ for a blood count (cost weight 1, as in LA-CDM). Invalid episodes are not charged for tests.
+fixed amount proportional to its price in US dollars, e.g.\ $-0.128$ for CT, $-0.126$ for ultrasound,
+$-0.48$ for MRI and $-0.007$ for a blood count. As in LA-CDM, the costs are normalised so that ordering
+every test cancels the reward for a correct diagnosis (cost weight 1). Invalid episodes are not charged for tests.
 
 \textbf{Metrics.} Accuracy counts undiagnosed patients as wrong. Cost is the mean price of the tests
 ordered per patient. For the HA we also report expected calibration error (ECE, 10 bins) and the AUROC of
@@ -287,9 +289,11 @@ H3d: H3a, cost weight 0.5 & separate & 700 & 75.4 & \todo{} & $\mathbf{-10.0}$ [
 
 \subsection{Reproduction}
 \label{sec:repro}
-Our LA-CDM reaches 85.4\% test accuracy (class-mean 84.3\% [79.3, 89.2]) at \$1,259 per case
-(\cref{tab:systems}). LA-CDM reports 81.3\% class-mean accuracy at \$1,296, both inside our intervals,
-so we treat the reproduction as matching. The untrained model scores 8.8\%, almost entirely because it
+Our LA-CDM reaches 85.4\% test accuracy (mean per-class accuracy 84.3\% [79.3, 89.2], macro F1 84.0\%)
+at \$1,259 per case (\cref{tab:systems}). With the test-cost reward, LA-CDM reports a mean per-class
+accuracy of 81.3\%, macro F1 of 81.3\% and an average test cost of \$1,295.61
+(\citealp{baniharouni2025language}, arXiv v3, Table 1; it does not report overall accuracy). Both its
+accuracy and its cost lie inside our 95\% intervals, so we treat the reproduction as matching. The untrained model scores 8.8\%, almost entirely because it
 fails the action format. A rerun with a corrected HA loss scored 75.4\%; with one run per version we
 cannot separate the code change from run-to-run variation, which we return to in \cref{sec:limits}.
 

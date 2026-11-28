@@ -18,8 +18,8 @@ patient data).
 
 ## Still to do (marked `\todo{...}` in red in the PDF)
 
-- **Authors:** Omer Kahveci, Piyush Chaudari, Edward Kemp (done). Still needed: the corresponding email,
-  and shared-authorship symbols (`[equal]` plus a footnote) if any authors share a position.
+- **Authors:** Omer Kahveci, Piyush Chaudari, Edward Kemp, and the corresponding email (done). Still
+  needed: shared-authorship symbols (`[equal]` plus a footnote) if any authors share a position.
 - **Author Contributions:** Piyush Chaudari's contribution.
 - **Acknowledgements:** Dr. Liu and the group, if appropriate.
 - **H3d** results (Table 1, last row, and Section 5.7) once the run is tested.
