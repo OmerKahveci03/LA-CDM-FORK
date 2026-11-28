@@ -53,4 +53,6 @@ sbatch --dependency=afterany:$j slurm/train_solo_da.sbatch                 # spa
 
 ## Results
 
+**Run log:** submitted on November 28, 2026: 53196492 (smoke, 4 steps) → 53196493 (700 steps) → 53196494 (spare).
+
 (to be filled in)

@@ -64,7 +64,8 @@ Paired, the baseline minus each system (same 152 patients; exact McNemar, with H
 - **H3a:** accuracy H3a +2.6 points [−3.3, +7.9] (12 vs 8 discordant), not significant;
   **cost H3a −$298 [−$401, −$203], p < 0.001**. H3a's ~20% cost saving **replicates on
   independent data**. This is also the first direct test of H3a against the baseline model.
-- **H4b:** accuracy −0.7 [−5.9, +4.6], cost +$55 (p = 0.21); no difference.
+- **H4b:** accuracy +0.7 vs the baseline [−4.6, +5.9], cost −$54 (p = 0.21); no difference. (The
+  statistics file reports "baseline minus H4b", hence −0.7 there.)
 - **H4c:** accuracy H4c −7.9 points [−15.1, −1.3] (10 vs 22), McNemar p = 0.050, **Holm p = 0.15**
   (a likely drop, not established); cost H4c −$193 [−$304, −$91]. Its HA also dropped (82.2% vs
   90.1% for the same CLM HA in H4b). A hypothesis, not verified: the continuously updated heads

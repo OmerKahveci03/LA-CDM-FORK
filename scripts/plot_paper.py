@@ -21,6 +21,7 @@ SYSTEMS = {
     "H3a": (85.8, 1025, 88.3, "h3"),
     "H3b (belief reward)": (74.6, 536, 78.3, "h3"),
     "H3c (trained to defer)": (83.8, 1035, None, "h3"),
+    "H3d (cost weight 0.5)": (75.4, 467, None, "h3"),
     "H4b (CLM HA)": (82.9, 1235, 88.8, "h4"),
     "H4c joint": (84.2, 1189, 87.5, "h4"),
     "H4c frozen": (82.1, 1434, 88.8, "h4"),
@@ -64,11 +65,12 @@ def accuracy_cost(out: Path) -> None:
     fig, ax = plt.subplots(figsize=(3.35, 2.6))
     style(ax)
     short = {"Baseline (LA-CDM repro.)": "Baseline", "Baseline DA + sep. HA": "Step 2", "H3b (belief reward)": "H3b",
-             "H3c (trained to defer)": "H3c", "H4b (CLM HA)": "H4b", "H4c joint": "H4c-J", "H4c frozen": "H4c-F",
+             "H3c (trained to defer)": "H3c", "H3d (cost weight 0.5)": "H3d", "H4b (CLM HA)": "H4b", "H4c joint": "H4c-J", "H4c frozen": "H4c-F",
              "Frozen, step 1100": "F@1100", "Joint, step 1000": "J@1000"}
     # (dx, dy) label offsets in points, chosen so labels do not collide
     offsets = {"Baseline": (4, -9), "Step 2": (6, 5), "H3a": (-5, 0), "H3c": (-5, -3), "H4b": (-5, -6),
-               "H4c-J": (-5, 1), "H4c-F": (5, -3), "H3b": (5, -3), "F@1100": (5, -3), "J@1000": (5, -3)}
+               "H4c-J": (-5, 1), "H4c-F": (5, -3), "H3b": (5, -3), "H3d": (-5, 0), "F@1100": (5, -3),
+               "J@1000": (5, -3)}
     for name, (acc, cost, defer, group) in SYSTEMS.items():
         color = COLORS[group]
         label = short.get(name, name)

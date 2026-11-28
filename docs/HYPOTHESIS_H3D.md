@@ -85,4 +85,25 @@ cost; both pass the 0.5-tests guard. Unlike the weight-1 runs, tests per patient
 (no drift to zero within 700 steps), but cost fell, which suggests more, cheaper tests. The test run
 shows whether they help the HA.
 
-(test results to be filled in)
+**Test run:** 53193730 (evaluation, step 700) → 53193731 (`jobs/h3d_stats.sh`).
+
+**Test (step 700; `outputs/h3/h3d_plain_ha0/frozen_ha_seed0_step_0700`, statistics `stats_*` and
+`outputs/final_analyses/a6_defer_vs_baseline.md`):** **75.4%** [69.6, 80.4], 2.06 tests per patient,
+**$467** per case.
+
+| Comparison | Other | Difference [95% CI] | Wins/losses | p |
+|---|---|---|---|---|
+| **vs H3a (primary, same design at weight 1)** | 85.8 | **−10.4 [−15.4, −5.4]** | +7/−32 | < 0.001 |
+| vs baseline | 85.4 | −10.0 [−15.8, −4.2] | +17/−41 | 0.002 |
+| vs H3a + defer | 88.3 | −12.9 [−17.5, −8.3] | +2/−33 | < 0.001 |
+
+**Tests ordered (share of test patients):** CT **0%**, MRI 0%, ultrasound 0.8%, radiograph 36.7%, blood count
+95.8%, basic metabolic panel 48.8%, liver panel 18.8%. No CT for any disease.
+
+**Verdict: rejected, in the opposite direction.** Halving the cost weight did not buy accuracy: the DA
+settled on cheap laboratory panels and radiographs and never used CT, much like H3b (CT 1.7%, 74.6%). With
+CT costing half as much reward it should have been *more* attractive, so the simple account ("the cost
+weight makes informative tests not worth it") is incomplete. A more plausible reading: with one patient
+and 4 rollouts per step, GRPO locks into the test strategy it finds early, and an expensive test that
+pays off only sometimes is rarely reinforced. Which strategy a run finds looks path-dependent (H3a found
+CT; H3b and H3d did not). Single run, so the reward change and run-to-run variation cannot be separated.

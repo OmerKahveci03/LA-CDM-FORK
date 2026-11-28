@@ -10,8 +10,11 @@
 \usepackage{hyperref}
 \newcommand{\theHalgorithm}{\arabic{algorithm}}
 
-% [accepted] shows the author names (a course paper is not anonymous).
-\usepackage[accepted]{icml2026}
+% [preprint] shows the author names with a "Preprint" footer (a course paper is not anonymous and
+% has not appeared in the ICML proceedings, which [accepted] would claim).
+\usepackage[preprint]{icml2026}
+\usepackage{algorithm}
+\usepackage{algorithmic}
 
 \usepackage{amsmath}
 \usepackage{amssymb}
@@ -35,8 +38,7 @@ in Language-Agent Clinical Decision Making}
 
 \begin{icmlauthorlist}
 \icmlauthor{Omer Kahveci}{ufl}
-\icmlauthor{TODO Teammate Name}{ufl}
-\icmlauthor{TODO Teammate Name}{ufl}
+\icmlauthor{Piyush Chaudari}{ufl}
 \icmlauthor{Edward Kemp}{ufl}
 \end{icmlauthorlist}
 
@@ -67,8 +69,9 @@ hiding the HA from the DA shows that its value lies in the diagnosis, not in gui
 Letting the HA make the final call yields our strongest system (88.3\% vs.\ 85.4\%, not significant,
 at 19\% lower cost). Several ideas do not help: a belief-based reward, a contrastive HA that keeps
 learning during DA training, and training the DA to defer. Finally, every DA trained beyond about
-1,000 steps learns to skip informative tests; we show that the cost reward makes this optimal once
-the HA is accurate from the history alone.
+1,000 steps learns to skip informative tests, which the cost reward makes optimal once the HA is
+accurate from the history alone; yet halving the cost weight made the DA abandon CT altogether, which
+points to a fragile, path-dependent test strategy under GRPO.
 \end{abstract}
 
 \section{Introduction}
@@ -102,8 +105,9 @@ cost, on MIMIC and on an external set (\cref{sec:systems,sec:external}).
 the DA's diagnosis; DAs rely on the HA to diagnose, not to search (\cref{sec:who}).
 \item \textbf{Negative results.} A belief-change reward, a contrastive HA that learns jointly with the DA,
 combining HAs and training the DA to defer do not improve accuracy (\cref{sec:systems,sec:clm}).
-\item \textbf{The cost reward drives a collapse.} Long training converges on skipping informative tests;
-with an accurate HA this is reward-optimal (\cref{sec:drift}).
+\item \textbf{Test strategies are fragile.} Long training converges on skipping informative tests, which
+is reward-optimal with an accurate HA; but halving the cost weight made the DA drop CT entirely, so the
+strategy GRPO finds is path-dependent, not set by the cost weight alone (\cref{sec:drift}).
 \end{itemize}
 
 \section{Related Work}
@@ -164,18 +168,19 @@ significant only if its rule, fixed in advance, says so.
 
 \begin{figure}[t]
 \centering
-\begin{tikzpicture}[font=\scriptsize, node distance=4mm and 6mm,
-  box/.style={draw, rounded corners=2pt, align=center, minimum height=7mm, inner sep=2pt},
-  arr/.style={-{Stealth[length=1.6mm]}, thick}]
-\node[box, fill=blue!8] (da) {Decision agent\\(LoRA, GRPO)};
-\node[box, fill=gray!10, right=of da] (env) {Patient\\record};
-\node[box, fill=green!10, below=of env] (ha) {Hypothesis agent\\(frozen LoRA)};
-\node[box, fill=orange!12, below=of da] (dx) {Final\\diagnosis};
-\draw[arr] (da) -- node[above]{test} (env);
-\draw[arr] (env) -- node[right]{result} (ha);
-\draw[arr] (ha.north west) to[bend left=12] node[above left, pos=0.55]{hypothesis, conf.} (da.south east);
-\draw[arr] (da) -- node[left]{stop} (dx);
-\draw[arr, dashed, orange!80!black] (ha) -- node[below]{defer} (dx);
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw, rounded corners=3pt, align=center, minimum width=27mm, minimum height=10mm, inner sep=3pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lab/.style={fill=white, inner sep=1.5pt, font=\scriptsize}]
+\node[box, fill=blue!8] (da) at (0, 0) {Decision agent (DA)\\LoRA, trained with GRPO};
+\node[box, fill=gray!10] (env) at (4.6, 0) {Patient record\\history + test results};
+\node[box, fill=green!10] (ha) at (4.6, -2.3) {Hypothesis agent (HA)\\separate LoRA, frozen};
+\node[box, fill=orange!12] (dx) at (0, -2.3) {Final diagnosis};
+\draw[arr] (da) -- node[lab, above=1pt]{order a test} (env);
+\draw[arr] (env) -- node[lab, right=1pt]{results} (ha);
+\draw[arr] (ha.north west) -- node[lab, sloped]{hypothesis + confidence} (da.south east);
+\draw[arr] (da) -- node[lab, left=1pt]{stop} (dx);
+\draw[arr, dashed, orange!80!black] (ha) -- node[lab, below=1pt]{\emph{defer}} (dx);
 \end{tikzpicture}
 \caption{The two agents. In LA-CDM both roles share one adapter and the DA makes the final diagnosis. In our
 decoupled systems the HA is a separately fine-tuned adapter, frozen while the DA trains, and with
@@ -211,6 +216,32 @@ the correct disease, so that tests earn credit for moving the HA towards the tru
 parameters. \textbf{H3c} builds deferral into training: whenever the DA diagnoses, the recorded and rewarded
 diagnosis is the HA's current hypothesis, so the DA is rewarded only for gathering the tests that make the
 HA right.
+
+\begin{algorithm}[t]
+\caption{Training a DA against a frozen HA. H3a uses \texttt{mode = own}; H3c uses \texttt{mode = defer};
+the solo-DA ablation (\cref{sec:solo}) hides the HA's message from the DA.}
+\label{alg:train}
+\begin{algorithmic}[1]
+\small
+\REQUIRE frozen HA adapter $h$, new DA adapter $\theta$, reward $R$, rollouts $G=4$, \texttt{mode}
+\FOR{step $=1,\dots,T$}
+  \STATE draw a training patient $x$ (history and available results)
+  \FOR{$g=1,\dots,G$}
+    \STATE transcript $\leftarrow$ history $+$ $h$'s first hypothesis
+    \REPEAT
+      \STATE DA samples an action from $\pi_\theta(\cdot\mid\text{transcript})$
+      \IF{action is a test $t$}
+        \STATE append result of $t$; append $h$'s hypothesis and confidence
+      \ENDIF
+    \UNTIL{action is a diagnosis $d$, or the format, turn or length limit is hit}
+    \IF{\texttt{mode = defer}} \STATE $d \leftarrow$ $h$'s current hypothesis \ENDIF
+    \STATE $r_g \leftarrow R(d, \text{format}, \text{tests ordered})$
+  \ENDFOR
+  \STATE $A_g \leftarrow r_g - \tfrac1G\sum_{g'} r_{g'}$ \hfill (group-relative advantage)
+  \STATE update $\theta$ with the GRPO loss on the $G$ rollouts; $h$ is never updated
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{A contrastive HA that can learn online}
 \label{sec:clm-method}
@@ -249,7 +280,7 @@ H4b: baseline DA + CLM HA & CLM & 600 & 82.9 & 88.8 & $-2.5$ [$-6.7$, $+1.3$] & 
 H4c joint: heads learn online & CLM & 600 & 84.2 & 87.5 & $-1.2$ [$-6.2$, $+4.2$] & 1.39 & \$1,189 \\
 H4c frozen: heads fixed & CLM & 400 & 82.1 & 88.8 & $-3.3$ [$-8.3$, $+1.7$] & 1.50 & \$1,434 \\
 \midrule
-H3d: H3a, cost weight 0.5 & separate & \todo{} & \todo{} & \todo{} & \todo{} & \todo{} & \todo{} \\
+H3d: H3a, cost weight 0.5 & separate & 700 & 75.4 & \todo{} & $\mathbf{-10.0}$ [$-15.8$, $-4.2$] & 2.06 & \$467 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -312,7 +343,7 @@ no better than the plain confidence (AUROC 0.936 vs.\ 0.933).
 \subsection{Retraining the DA against the frozen HA (H3)}
 \label{sec:systems}
 \textbf{Hypothesis:} a DA trained against a fixed, well-calibrated HA is more accurate than one trained
-jointly in a shared adapter. Simply pairing the baseline DA with the new HA changes nothing
+jointly in a shared adapter. Simply pairing the baseline DA with the separately fine-tuned HA changes nothing
 ($+0.0$), although the confidence it reads becomes far more informative (AUROC 0.750 $\to$ 0.936).
 A DA retrained against the frozen HA (H3a) reaches 85.8\%, no detectable gain ($+0.4$ [$-3.8$, $+4.6$]), but
 costs \textbf{\$234 less per case} [$-305$, $-170$] (Holm $p=0.003$), 19\% cheaper: it orders blood panels in
@@ -332,8 +363,36 @@ tests than by one decisive one.
 \label{fig:acccost}
 \end{figure}
 
+\begin{table}[t]
+\centering
+\caption{Where the final diagnosis goes wrong (MIMIC test). Overrode / corrected: patients where the DA's
+diagnosis differed from a correct / a wrong HA hypothesis. Defer: the HA's final hypothesis as the
+diagnosis; wins/losses against the DA; Holm-corrected exact McNemar over the seven systems.}
+\label{tab:defer}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+System & DA & Overrode & Corr. & Defer & W/L & Holm $p$ \\
+\midrule
+Baseline & 85.4 & 7 & 7 & 87.1 & 11/7 & 0.48 \\
+Baseline DA + sep.\ HA & 85.4 & 12 & 5 & 89.2 & 14/5 & 0.25 \\
+H3a & 85.8 & 8 & 2 & 88.3 & 8/2 & 0.25 \\
+H3b & 74.6 & 14 & 5 & 78.3 & 14/5 & 0.25 \\
+H4b & 82.9 & 16 & 6 & 88.8 & 20/6 & 0.056 \\
+H4c joint & 84.2 & 9 & 1 & 87.5 & 9/1 & 0.11 \\
+H4c frozen & 82.1 & 17 & 2 & \textbf{88.8} & 18/2 & \textbf{0.003} \\
+\midrule
+\multicolumn{7}{l}{\emph{Ablations (not in the Holm family):}} \\
+Weak DA (step 200) & 78.3 & 17 & 4 & 89.2 & 30/4 & -- \\
+Baseline DA, HA hidden & 59.2 & 28 & 6 & 89.6 & 79/6 & -- \\
+H3a DA, HA hidden & 73.3 & 39 & 8 & 87.5 & 42/8 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 Across all systems the HA's final hypothesis is at least as accurate as the DA's own diagnosis
-(\cref{tab:systems}, \cref{fig:acccost}): in six of the seven systems the DA overrides a correct HA more
+(\cref{tab:systems}, \cref{tab:defer}, \cref{fig:acccost}): in six of the seven systems the DA overrides a correct HA more
 often than it corrects a wrong one (in the baseline, equally often). We pre-registered \emph{defer} with a Holm-corrected McNemar rule over seven systems. It was ahead in
 all seven ($+1.7$ to $+6.7$ points) and never behind, but significant for one (H4c frozen,
 $82.1\to88.8$, 18 vs.\ 2 patients, Holm $p=0.003$). A confidence threshold chosen on validation deferred
@@ -352,6 +411,14 @@ patients, $p=0.30$), not significant with 240 patients, at \$1,025 vs.\ \$1,259.
 training does not help: H3c's DA, rewarded only for the HA's answer, reached 83.8\%, \textbf{significantly
 worse} than H3a + defer ($-4.6$ [$-7.5$, $-1.7$], 1 vs.\ 12 patients, $p=0.003$). A DA that must make the
 diagnosis itself appears to learn a better search than one whose diagnosis does not count.
+
+\subsection{A DA trained without any HA}
+\label{sec:solo}
+Hiding the HA from DAs trained with one measures reliance, not what a DA could learn alone. We therefore
+trained a new DA for 700 steps that never sees a hypothesis (\cref{alg:train}); the frozen HA is still
+computed silently, so we can also score how useful the solo DA's tests are. We pre-registered that the HA
+helps the DA \emph{learn} if H3a minus the solo DA has a 95\% interval above zero.
+\todo{A7 result: solo DA accuracy, vs.\ H3a, the HA's answer from its tests, tests and cost.}
 
 \subsection{Does a contrastive HA that keeps learning help? (H4b, H4c)}
 \label{sec:clm}
@@ -384,17 +451,77 @@ already about 78\% accurate from the history alone and about 88\% with tests. Ga
 roughly one CT's cost is not worth it, so skipping tests scores at least as well: the zero-test policy
 (78.8\%, \$0) earns more reward than H3a (85.8\%, \$1,025). Shorter episodes also leave fewer chances to
 break the action format. \textbf{A better HA lowered the value of the tests to a cost-sensitive DA}, and
-validation accuracy alone cannot detect the change. To test this account we retrained H3a with the cost
-weight halved (H3d), pre-registering an increase in accuracy over H3a: \todo{H3d result}.
+validation accuracy alone cannot detect the change.
+
+\textbf{Halving the cost weight did not fix it (H3d).} To test this account we retrained H3a with the cost
+weight halved, pre-registering an increase in accuracy over H3a. The opposite happened: H3d reached
+75.4\%, \textbf{significantly worse} than H3a ($-10.4$ [$-15.4$, $-5.4$], 7 vs.\ 32 patients, $p<0.001$) and
+than the baseline ($-10.0$). It ordered more tests (2.06 per patient) but \emph{no} CT and almost no
+ultrasound, relying on blood panels and radiographs (\$467 per case), the same strategy as H3b. A CT that
+costs half as much reward should be \emph{more} attractive, so the cost weight alone does not explain the
+DA's test choices. We think GRPO, with one patient and four rollouts per step, locks into the test
+strategy it discovers early: an expensive test that pays off only some of the time is rarely reinforced.
+H3a happened to find a CT strategy; H3b and H3d did not. With one run each we cannot separate the reward
+change from this path dependence.
 
 \subsection{External validation}
 \label{sec:external}
+\begin{table}[t]
+\centering
+\caption{External validation: 152 published case reports in the MIMIC-CDM format (not MIMIC data), each
+fixed system run once. $\Delta$: accuracy minus the baseline, paired bootstrap 95\% CI. Cost per case.}
+\label{tab:external}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrr}
+\toprule
+System & DA & HA (defer) & $\Delta$ vs.\ baseline & Cost \\
+\midrule
+Baseline & 86.8 & 90.1 & -- & \$1,374 \\
+H3a & 89.5 & 92.1 & $+2.6$ [$-3.3$, $+7.9$] & \textbf{\$1,077} \\
+H3a + defer & 92.1 & -- & $+5.3$ [$0.0$, $+11.2$] & \$1,077 \\
+H4b & 87.5 & 90.1 & $+0.7$ [$-4.6$, $+5.9$] & \$1,320 \\
+H4c joint & 78.9 & 82.2 & $-7.9$ [$-15.1$, $-1.3$] & \$1,181 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 We ran the fixed systems once on 152 openly licensed published case reports, converted to the MIMIC-CDM
-format (not MIMIC data; 56/27/14/55 per disease). The baseline scored 86.8\%, H3a 89.5\% ($+2.6$
-[$-3.3$, $+7.9$]) at \textbf{\$298 less per case} ($p<0.001$), H4b 87.5\%, and H4c joint 78.9\% ($-7.9$,
-Holm $p=0.15$, with its HA also lower). H3a + defer reached 92.1\% ($+5.3$ [$0.0$, $+11.2$], $p=0.12$). The
-set is likely easier than MIMIC, since radiology reports name the diagnosis for 37\% of patients, so we
-read this as ``generalises at least as well''. H3a's cost saving replicates.
+format by a team member (not MIMIC data; 56/27/14/55 per disease), and compared each with the baseline
+on the same patients (\cref{tab:external}). H3a was again \textbf{\$298 cheaper per case} ($p<0.001$) with
+accuracy leaning higher ($+2.6$, n.s.), and H3a + defer reached 92.1\% ($p=0.12$). The jointly trained CLM
+system was the only one to drop ($-7.9$; McNemar $p=0.050$, Holm $p=0.15$), and its HA dropped with it,
+suggesting that heads updated on one DA's MIMIC records generalise less well. The set is likely easier
+than MIMIC, since radiology reports name the diagnosis for 37\% of patients, so we read the results as
+``generalises at least as well''. H3a's cost saving replicates.
+
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{Why does the DA overrule a better HA?} In LA-CDM the DA is rewarded for its own diagnosis and
+reads the HA only as text in its transcript. Our evidence suggests the DA learns to \emph{rely} on that
+text (hiding it costs 12--26 points) but not to \emph{trust} it fully: in all systems but the baseline
+(where the two are even) it overrides the HA more often than it corrects it (\cref{tab:defer}). The
+shared baseline HA was badly calibrated
+(ECE 14.8\%), so a DA trained beside it had reason to second-guess it; a well-calibrated HA removes that
+reason, but the DA's habit of answering for itself remains. Since the HA is consistently the better
+diagnoser, the simplest fix is architectural: let the DA decide \emph{when} to stop and let the HA name
+the disease. Training the DA under that rule (H3c) did not help, which suggests that a DA that must
+diagnose builds a better model of the case and so searches better.
+
+\textbf{What the cost reward really optimises.} The reward trades a correct diagnosis against test cost at
+a fixed rate. With our reproduction's shared HA (63\% from the history alone), tests are worth ordering;
+with the separately fine-tuned HA (78\%), they mostly are not, and a DA trained long enough discovers this. Improving one agent
+therefore changed the optimal behaviour of the other, an interaction that a single benchmark number hides.
+But the weight is not the whole story: halving it (H3d) did not bring CT back. Under GRPO with few
+rollouts per patient, the DA seems to settle on whichever strategy it finds early, so the same reward can
+produce a CT strategy (H3a) or a cheap-panel strategy (H3b, H3d). Checkpoint selection should therefore look
+at behaviour (tests ordered, cost) as well as accuracy, and conclusions about rewards need several seeds.
+
+\textbf{Joint learning.} LA-CDM's premise is that the two agents should learn together. In our experiments
+every attempt at closer coupling (a shared adapter, a belief reward, online head updates, deferral during
+training) was at best equal to keeping the HA fixed. A fixed, well-trained HA gives the DA a stable target,
+which matters with GRPO's noisy, single-patient updates.
 
 \section{Limitations}
 \label{sec:limits}
@@ -415,18 +542,19 @@ errors come from the final diagnosis. A hypothesis agent fine-tuned on its own a
 diagnoser, a decision agent trained against it is 19\% cheaper at equal accuracy, and letting that hypothesis
 agent have the final word gives the best system we found, though not significantly more accurate than the
 baseline on 240 patients. More elaborate couplings (a belief reward, a jointly learning contrastive agent,
-training the DA to defer) do not help. The largest remaining problem is the reward itself: with an accurate
-hypothesis agent, the paper's cost weight makes skipping informative tests the optimal policy, and accuracy-based
-checkpoint selection cannot see it. Future work should set the cost weight deliberately, check several seeds,
-and test a decision agent trained without any hypothesis agent.
+training the DA to defer) do not help. The largest remaining problem is the test strategy: with an
+accurate hypothesis agent, the paper's cost weight makes skipping informative tests optimal, yet halving
+it made the decision agent abandon CT, so which strategy GRPO finds depends on more than the reward weights,
+and accuracy-based checkpoint selection cannot see the difference. Future work should run several seeds per
+configuration, encourage exploration of expensive but informative tests, and select checkpoints on
+behaviour as well as accuracy.
 
 \section*{Author Contributions}
 \textbf{Omer Kahveci}: reproduced LA-CDM; designed, pre-registered and ran the H1--H4 experiments and
 final analyses (separately fine-tuned HA, frozen-HA DA training, deferral, contrastive HA, ablations);
 found and fixed the multi-adapter resume bug; performed the statistical analysis; wrote the paper.
 \textbf{Edward Kemp}: built and audited the external validation set of published case reports and its
-evaluation and disagreement scripts. \todo{Teammate}: \todo{contributions}. \todo{Teammate}:
-\todo{contributions}.
+evaluation and disagreement scripts. \textbf{Piyush Chaudari}: \todo{contributions}.
 
 \section*{Acknowledgements}
 \todo{Dr.\ Liu and the group, if appropriate.} We used Anthropic Claude to assist with designing
@@ -444,7 +572,7 @@ experiments, implementing code, analysing results and drafting this paper.
 \begin{table}[h]
 \centering
 \small
-\begin{tabular}{ll}
+\begin{tabular}{@{}p{0.2\textwidth}p{0.76\textwidth}@{}}
 \toprule
 Setting & Value \\
 \midrule

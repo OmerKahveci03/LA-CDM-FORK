@@ -116,7 +116,7 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
   - **Baseline 86.8%.**
   - **H3a 89.5%:** +2.6 [−3.3, +7.9], not significant; **−$298** [−401, −203], **p < 0.001**. The cost
     result replicates on new data.
-  - **H4b 87.5%:** −0.7, not significant.
+  - **H4b 87.5%:** +0.7 vs the baseline [−4.6, +5.9], not significant.
   - **H4c joint 78.9%:** −7.9 [−15.1, −1.3], McNemar p = 0.050, Holm p = 0.15. A likely drop that isn't
     established; its HA dropped too.
   - The set is probably easier than MIMIC (radiology names the answer for 37% of patients), so the
@@ -221,11 +221,17 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
 - **Pending: A7, how good is a DA trained without any HA?** (`docs/ABLATION_A7_SOLO_DA.md`; exploratory,
   700 steps): a new DA that never sees a hypothesis (the HA is computed silently for measurement),
   compared with H3a at the same budget. Primary: does the HA help the DA *learn*?
-- **Pending: H3d, does a lower test-cost weight buy accuracy?** (`docs/HYPOTHESIS_H3D.md`)
+- **H3d: does a lower test-cost weight buy accuracy?** (`docs/HYPOTHESIS_H3D.md`)
   - **Hypothesis:** H3a with the **test-cost weight halved** (a CT then costs about 6 accuracy points of
-    reward instead of 13) is more accurate than H3a. Supported if the CI is above 0; the cost increase
-    is reported alongside.
-  - Base design **plain** (H3a), because H3c scored below 88.3%. Training now; results expected Friday.
+    reward instead of 13) is more accurate than H3a. Supported if the CI is above 0.
+  - Base design **plain** (H3a), because H3c scored below 88.3%. Step 700 chosen on validation.
+  - **Test: 75.4%, 2.06 tests, $467.** vs H3a **−10.4 [−15.4, −5.4]** (+7/−32, p < 0.001); vs baseline
+    −10.0 (p = 0.002); vs H3a + defer −12.9.
+  - It ordered **no CT at all** and almost no ultrasound: blood count 96%, metabolic panel 49%,
+    radiograph 37%. The same cheap-test strategy as H3b.
+  - **Verdict: rejected, in the opposite direction.** A cheaper CT did not make the DA use it, so "the cost
+    weight makes tests not worth it" is incomplete. GRPO (one patient, 4 rollouts per step) appears to
+    lock into whichever test strategy it finds early; H3a found CT, H3b and H3d did not. Single run each.
 
 ## Where the details are
 
