@@ -70,5 +70,19 @@ sbatch --export=ALL,SCRIPT=jobs/h3d_stats.sh,DESIGN=<design>,STEP=<step> slurm/c
 
 - **Design decided (November 26):** H3c's test accuracy was 83.8% < 88.3%, so **DESIGN=plain**: H3a with
   the cost weight halved. Primary comparison: H3d vs H3a (step 700).
+- **Training finished** in one job (52967681, 2026-11-26 22:23 → 2026-11-27 22:19, `train exit=0`).
 
-(to be filled in)
+**Validation curve** (accuracy, tests per patient, cost):
+
+| Step | 0 | 100 | 200 | 300 | 400 | 500 | 600 | **700** |
+|---|---|---|---|---|---|---|---|---|
+| Accuracy | 4.4% | 39.2% | 51.7% | 56.0% | 67.0% | 66.1% | 69.6% | **69.6%** |
+| Tests | 0.96 | 1.66 | 1.76 | 1.48 | 1.72 | 1.70 | 1.86 | **1.89** |
+| Cost | $714 | $1,083 | $1,189 | $1,188 | $1,037 | $831 | $702 | **$562** |
+
+**Chosen step: 700.** It ties with 600 on validation accuracy, and the tie goes to the lower validation
+cost; both pass the 0.5-tests guard. Unlike the weight-1 runs, tests per patient *rose* over training
+(no drift to zero within 700 steps), but cost fell, which suggests more, cheaper tests. The test run
+shows whether they help the HA.
+
+(test results to be filled in)
