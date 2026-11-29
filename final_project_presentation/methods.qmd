@@ -250,7 +250,7 @@ level; it is a check of agreement, not a proof of equality.
   600). It is used only to rank checkpoints, never to compare with the paper.
 * **Why test counts drift to zero.** GRPO's advantage is a reward minus its group mean. Once all four rollouts
   of a patient reach the same diagnosis, the diagnosis and format terms are equal and cancel, and the only
-  remaining difference is test cost, so every such group pushes towards fewer or cheaper tests (slide 34).
+  remaining difference is test cost, so every such group pushes towards fewer or cheaper tests (slide 31).
 * **Discrimination of confidence** is the AUROC of slide 23; 0.50 means confidence no longer ranks right
   answers above wrong ones.
 
@@ -392,36 +392,7 @@ step on that step's HA records (labelled with the true disease) mixed with 32 re
 * **Probability averaging** of different HAs is the simplest ensemble; it helps only when members make
   *different* errors, which the fine-tuned HA and the CLM HA (same backbone, 235/240 agreement) do not.
 
-# Slide 31 — Who should decide: deferral as a decision rule
-
-Defer is a special case of **learning to defer / selective prediction**: route the final decision to the
-component that is more accurate. Its value per system is tested with the exact McNemar test on the patients
-where the DA and the HA disagree, decomposed as
-
-* **overrode** — the HA was right and the DA's diagnosis differed (defer wins);
-* **corrected** — the HA was wrong and the DA's diagnosis was right (defer loses).
-
-Seven systems were tested with Holm correction. A secondary rule, deferring only when the HA's confidence
-exceeded a validation-chosen threshold, collapsed to "always defer" because the HA was rarely less accurate.
-
-# Slide 32 — Ablation by hiding an input
-
-The **hidden-HA** ablation computes the HA after every test (so its answer from the DA's tests can be
-scored) but removes its messages from the DA's prompt. Comparing the DA's accuracy with and without the
-message measures **reliance**: how much the trained DA depends on that input at inference. It does not
-measure what a DA could learn without an HA, because the DA was trained with the message present; the
-missing input is out of distribution. The A7 ablation (a DA *trained* without any HA) answers that.
-
-# Slide 33 — The composite system and why training to defer hurt
-
-**H3a + defer** composes two fixed components chosen before testing: H3a's DA for the search, the frozen HA
-for the label. **H3c** builds deferral into training, so the DA's reward depends only on whether the HA is
-right at the moment it stops. This weakens the DA's credit-assignment signal: its own diagnosis tokens no
-longer affect reward, and many rollouts in a group reach the same HA answer, so advantages are often zero.
-A plausible reading of the result (−4.6 vs H3a + defer) is that a DA that must name the disease builds a
-better internal model of the case and therefore searches better.
-
-# Slide 34 — Why longer training converges on skipping tests
+# Slide 31 — Why longer training converges on skipping tests
 
 With $R = \mathbb{1}[\text{correct}] + \mathbb{1}[\text{format}] - \lambda \sum \tilde c$, a policy's
 expected reward is (ignoring format)
@@ -440,6 +411,35 @@ not the clinically desirable one. Two practical consequences:
   policy of a cost-sensitive DA depends on the HA it is paired with.
 * **Accuracy-only checkpoint selection is blind** to this change; adding a behavioural constraint (≥ 0.5
   tests per patient) was gamed with cheap panels. Selection should look at tests ordered and cost as well.
+
+# Slide 32 — Who should decide: deferral as a decision rule
+
+Defer is a special case of **learning to defer / selective prediction**: route the final decision to the
+component that is more accurate. Its value per system is tested with the exact McNemar test on the patients
+where the DA and the HA disagree, decomposed as
+
+* **overrode** — the HA was right and the DA's diagnosis differed (defer wins);
+* **corrected** — the HA was wrong and the DA's diagnosis was right (defer loses).
+
+Seven systems were tested with Holm correction. A secondary rule, deferring only when the HA's confidence
+exceeded a validation-chosen threshold, collapsed to "always defer" because the HA was rarely less accurate.
+
+# Slide 33 — Ablation by hiding an input
+
+The **hidden-HA** ablation computes the HA after every test (so its answer from the DA's tests can be
+scored) but removes its messages from the DA's prompt. Comparing the DA's accuracy with and without the
+message measures **reliance**: how much the trained DA depends on that input at inference. It does not
+measure what a DA could learn without an HA, because the DA was trained with the message present; the
+missing input is out of distribution. The A7 ablation (a DA *trained* without any HA) answers that.
+
+# Slide 34 — The composite system and why training to defer hurt
+
+**H3a + defer** composes two fixed components chosen before testing: H3a's DA for the search, the frozen HA
+for the label. **H3c** builds deferral into training, so the DA's reward depends only on whether the HA is
+right at the moment it stops. This weakens the DA's credit-assignment signal: its own diagnosis tokens no
+longer affect reward, and many rollouts in a group reach the same HA answer, so advantages are often zero.
+A plausible reading of the result (−4.6 vs H3a + defer) is that a DA that must name the disease builds a
+better internal model of the case and therefore searches better.
 
 # Slide 35 — External validation
 

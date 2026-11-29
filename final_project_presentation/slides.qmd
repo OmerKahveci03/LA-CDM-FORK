@@ -541,6 +541,18 @@ Only two small heads (≈ 7M params each) train → they can update **online** w
 ~1:00. Left, the HA alone on the same records (the baseline DA's tests): the CLM HA scores 89.2%, within the pre-registered 3-point margin of the fine-tuned HA (88.8%), so H4a is non-inferior; on plain Llama the same heads reach only 85.4%. Right, whole systems with 95% intervals: the baseline DA paired with the CLM HA (H4b) scores 82.9%, 2.5 below the baseline, not significant. H4c trains a new DA against the CLM HA with its heads either frozen or learning online: 82.1% vs 84.2%, +2.1 [−2.5, +6.7], p = 0.47, so learning together did not detectably help; the online loss was already about 0.05, so there was little left to learn. All the intervals overlap. Third panel, the one clear win: on the test set the CLM HA's confidence separates its right answers from its wrong ones far better than the baseline HA's (AUROC 0.915 vs 0.750), the opposite of the overconfidence on slide 19. Its calibration is similar to the fine-tuned HA's (ECE 6.3% vs 4.6%). H4a non-inferior. But it agreed with the fine-tuned HA on 235 of 240 patients because it reads that adapter's representation. H4c: no detectable gain from learning together. Ensembles of 10 heads improved calibration but did not flag errors better than plain confidence (AUROC 0.936 vs 0.933).
 :::
 
+## H4c, trained longer: accuracy rises while the tests vanish
+
+![](figs/drift.png){width="82%" fig-align="center"}
+
+::: {.takeaway}
+Our HA is ~78% right from the history alone, and one CT costs ≈ **13 accuracy points** of reward → **skipping tests becomes reward-optimal**, and accuracy-based checkpoint choice would pick the no-test model.
+:::
+
+::: notes
+~1:10. We extended both H4c arms from 700 to 1,900 steps to see whether more training helps. The chart is the joint arm; the frozen arm behaved the same way. After about 1,150 steps tests per patient collapse to near zero, yet validation accuracy keeps rising, to about 75%. Contrast slide 18: there the baseline's accuracy fell as tests dropped; here a checkpoint chosen on accuracy alone would be a model that orders nothing. On test, the frozen arm's best validation step ordered zero tests: 78.8% at $0, and under our reward that earns more than H3a. A guard requiring at least 0.5 tests per patient was gamed with cheap labs (joint arm, step 1,000: 77.5% at $223). The lesson: a better HA makes tests less valuable to a cost-sensitive DA, and halving the cost weight (H3d, slide 27) did not fix it. This is Takeaway 4: watch behaviour, not just accuracy.
+:::
+
 ## Who should make the final call?
 
 ![](figs/defer.png){width="72%" fig-align="center"}
@@ -583,18 +595,6 @@ Hide the HA and the DA can't **name the disease**, though its tests stay good. A
 
 ::: notes
 ~1:00. Fixed before testing: H3a's DA picks the tests, the frozen HA names the disease. Leaning better, not significant with 240 patients, and 19% cheaper. Why 'trade-off' and not 'best': other systems with defer reach similar accuracy (baseline DA + our HA 89.2%, H4b and H4c frozen 88.8%), but all cost $1,190-1,435; none of these differences is significant. H3a + defer matches them at the lowest cost, and held up externally (92.1% vs 86.8%, $298 cheaper). Building deferral into training (H3c) hurt: a DA whose own diagnosis doesn't count seems to learn a worse search.
-:::
-
-## Training longer learns to skip tests
-
-![](figs/drift.png){width="82%" fig-align="center"}
-
-::: {.takeaway}
-1 CT costs ≈ **13 accuracy points** of reward. The frozen HA is ~78% from history alone, ~88% with tests → **skipping tests is reward-optimal**.
-:::
-
-::: notes
-~1:10. The same drift we saw in the baseline (slide 18), now with our HA. Both H4c arms extended to 1,900 steps. After ~1,100 steps tests per patient drop to near zero while validation accuracy rises. The frozen arm's best validation step ordered zero tests on test: 78.8% at $0, yet earns more reward than H3a. Guarding with ≥ 0.5 tests was gamed with cheap labs (77.5% at $223). A better HA made tests less valuable to a cost-sensitive DA. Halving the cost weight (H3d, slide 27) did not fix this, so the problem is not just the price of CT.
 :::
 
 ## External validation · 152 published case reports

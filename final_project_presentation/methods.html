@@ -2303,10 +2303,10 @@ window.Quarto = {
   <li><a href="#slide-28-generative-versus-contrastive-scoring" id="toc-slide-28-generative-versus-contrastive-scoring" class="nav-link" data-scroll-target="#slide-28-generative-versus-contrastive-scoring">Slide 28 — Generative versus contrastive scoring</a></li>
   <li><a href="#slide-29-a-contrastive-hypothesis-agent" id="toc-slide-29-a-contrastive-hypothesis-agent" class="nav-link" data-scroll-target="#slide-29-a-contrastive-hypothesis-agent">Slide 29 — A contrastive hypothesis agent</a></li>
   <li><a href="#slide-30-non-inferiority-ensembles-and-confidence-bounds" id="toc-slide-30-non-inferiority-ensembles-and-confidence-bounds" class="nav-link" data-scroll-target="#slide-30-non-inferiority-ensembles-and-confidence-bounds">Slide 30 — Non-inferiority, ensembles and confidence bounds</a></li>
-  <li><a href="#slide-31-who-should-decide-deferral-as-a-decision-rule" id="toc-slide-31-who-should-decide-deferral-as-a-decision-rule" class="nav-link" data-scroll-target="#slide-31-who-should-decide-deferral-as-a-decision-rule">Slide 31 — Who should decide: deferral as a decision rule</a></li>
-  <li><a href="#slide-32-ablation-by-hiding-an-input" id="toc-slide-32-ablation-by-hiding-an-input" class="nav-link" data-scroll-target="#slide-32-ablation-by-hiding-an-input">Slide 32 — Ablation by hiding an input</a></li>
-  <li><a href="#slide-33-the-composite-system-and-why-training-to-defer-hurt" id="toc-slide-33-the-composite-system-and-why-training-to-defer-hurt" class="nav-link" data-scroll-target="#slide-33-the-composite-system-and-why-training-to-defer-hurt">Slide 33 — The composite system and why training to defer hurt</a></li>
-  <li><a href="#slide-34-why-longer-training-converges-on-skipping-tests" id="toc-slide-34-why-longer-training-converges-on-skipping-tests" class="nav-link" data-scroll-target="#slide-34-why-longer-training-converges-on-skipping-tests">Slide 34 — Why longer training converges on skipping tests</a></li>
+  <li><a href="#slide-31-why-longer-training-converges-on-skipping-tests" id="toc-slide-31-why-longer-training-converges-on-skipping-tests" class="nav-link" data-scroll-target="#slide-31-why-longer-training-converges-on-skipping-tests">Slide 31 — Why longer training converges on skipping tests</a></li>
+  <li><a href="#slide-32-who-should-decide-deferral-as-a-decision-rule" id="toc-slide-32-who-should-decide-deferral-as-a-decision-rule" class="nav-link" data-scroll-target="#slide-32-who-should-decide-deferral-as-a-decision-rule">Slide 32 — Who should decide: deferral as a decision rule</a></li>
+  <li><a href="#slide-33-ablation-by-hiding-an-input" id="toc-slide-33-ablation-by-hiding-an-input" class="nav-link" data-scroll-target="#slide-33-ablation-by-hiding-an-input">Slide 33 — Ablation by hiding an input</a></li>
+  <li><a href="#slide-34-the-composite-system-and-why-training-to-defer-hurt" id="toc-slide-34-the-composite-system-and-why-training-to-defer-hurt" class="nav-link" data-scroll-target="#slide-34-the-composite-system-and-why-training-to-defer-hurt">Slide 34 — The composite system and why training to defer hurt</a></li>
   <li><a href="#slide-35-external-validation" id="toc-slide-35-external-validation" class="nav-link" data-scroll-target="#slide-35-external-validation">Slide 35 — External validation</a></li>
   <li><a href="#slides-3638-summary-limitations-and-variance" id="toc-slides-3638-summary-limitations-and-variance" class="nav-link" data-scroll-target="#slides-3638-summary-limitations-and-variance">Slides 36–38 — Summary, limitations and variance</a></li>
   <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
@@ -2477,7 +2477,7 @@ R_{\text{conf}} = \begin{cases}\log c &amp; h = y \\ \log(1 - c) &amp; h \neq y.
 <h1>Slide 18 — Reading a training run</h1>
 <ul>
 <li><strong>Validation is not test.</strong> Validation samples four rollouts per patient at temperature 0.9 and scores all 960 episodes; test runs one near-deterministic rollout per patient. Sampling makes the DA take worse actions more often, so validation sits about 13 points below test at the same step (72.3% vs 85.4% at step 600). It is used only to rank checkpoints, never to compare with the paper.</li>
-<li><strong>Why test counts drift to zero.</strong> GRPO’s advantage is a reward minus its group mean. Once all four rollouts of a patient reach the same diagnosis, the diagnosis and format terms are equal and cancel, and the only remaining difference is test cost, so every such group pushes towards fewer or cheaper tests (slide 34).</li>
+<li><strong>Why test counts drift to zero.</strong> GRPO’s advantage is a reward minus its group mean. Once all four rollouts of a patient reach the same diagnosis, the diagnosis and format terms are equal and cancel, and the only remaining difference is test cost, so every such group pushes towards fewer or cheaper tests (slide 31).</li>
 <li><strong>Discrimination of confidence</strong> is the AUROC of slide 23; 0.50 means confidence no longer ranks right answers above wrong ones.</li>
 </ul>
 </section>
@@ -2560,25 +2560,8 @@ p(y \mid s) = \frac{\exp \ell_y}{\sum_{y&#39;} \exp \ell_{y&#39;}}, \qquad \ell_
 <li><strong>Probability averaging</strong> of different HAs is the simplest ensemble; it helps only when members make <em>different</em> errors, which the fine-tuned HA and the CLM HA (same backbone, 235/240 agreement) do not.</li>
 </ul>
 </section>
-<section id="slide-31-who-should-decide-deferral-as-a-decision-rule" class="level1">
-<h1>Slide 31 — Who should decide: deferral as a decision rule</h1>
-<p>Defer is a special case of <strong>learning to defer / selective prediction</strong>: route the final decision to the component that is more accurate. Its value per system is tested with the exact McNemar test on the patients where the DA and the HA disagree, decomposed as</p>
-<ul>
-<li><strong>overrode</strong> — the HA was right and the DA’s diagnosis differed (defer wins);</li>
-<li><strong>corrected</strong> — the HA was wrong and the DA’s diagnosis was right (defer loses).</li>
-</ul>
-<p>Seven systems were tested with Holm correction. A secondary rule, deferring only when the HA’s confidence exceeded a validation-chosen threshold, collapsed to “always defer” because the HA was rarely less accurate.</p>
-</section>
-<section id="slide-32-ablation-by-hiding-an-input" class="level1">
-<h1>Slide 32 — Ablation by hiding an input</h1>
-<p>The <strong>hidden-HA</strong> ablation computes the HA after every test (so its answer from the DA’s tests can be scored) but removes its messages from the DA’s prompt. Comparing the DA’s accuracy with and without the message measures <strong>reliance</strong>: how much the trained DA depends on that input at inference. It does not measure what a DA could learn without an HA, because the DA was trained with the message present; the missing input is out of distribution. The A7 ablation (a DA <em>trained</em> without any HA) answers that.</p>
-</section>
-<section id="slide-33-the-composite-system-and-why-training-to-defer-hurt" class="level1">
-<h1>Slide 33 — The composite system and why training to defer hurt</h1>
-<p><strong>H3a + defer</strong> composes two fixed components chosen before testing: H3a’s DA for the search, the frozen HA for the label. <strong>H3c</strong> builds deferral into training, so the DA’s reward depends only on whether the HA is right at the moment it stops. This weakens the DA’s credit-assignment signal: its own diagnosis tokens no longer affect reward, and many rollouts in a group reach the same HA answer, so advantages are often zero. A plausible reading of the result (−4.6 vs H3a + defer) is that a DA that must name the disease builds a better internal model of the case and therefore searches better.</p>
-</section>
-<section id="slide-34-why-longer-training-converges-on-skipping-tests" class="level1">
-<h1>Slide 34 — Why longer training converges on skipping tests</h1>
+<section id="slide-31-why-longer-training-converges-on-skipping-tests" class="level1">
+<h1>Slide 31 — Why longer training converges on skipping tests</h1>
 <p>With <span class="math inline">R = \mathbb{1}[\text{correct}] + \mathbb{1}[\text{format}] - \lambda \sum \tilde c</span>, a policy’s expected reward is (ignoring format)</p>
 <p><span class="math display">
 \mathbb{E}[R] \approx \text{acc} - \lambda \,\mathbb{E}\Big[\sum_{t \in T} \tilde c(t)\Big].
@@ -2588,6 +2571,23 @@ p(y \mid s) = \frac{\exp \ell_y}{\sum_{y&#39;} \exp \ell_{y&#39;}}, \qquad \ell_
 <li><strong>Better diagnosers lower the value of information</strong> (the EVI of slide 4 shrinks), so the optimal testing policy of a cost-sensitive DA depends on the HA it is paired with.</li>
 <li><strong>Accuracy-only checkpoint selection is blind</strong> to this change; adding a behavioural constraint (≥ 0.5 tests per patient) was gamed with cheap panels. Selection should look at tests ordered and cost as well.</li>
 </ul>
+</section>
+<section id="slide-32-who-should-decide-deferral-as-a-decision-rule" class="level1">
+<h1>Slide 32 — Who should decide: deferral as a decision rule</h1>
+<p>Defer is a special case of <strong>learning to defer / selective prediction</strong>: route the final decision to the component that is more accurate. Its value per system is tested with the exact McNemar test on the patients where the DA and the HA disagree, decomposed as</p>
+<ul>
+<li><strong>overrode</strong> — the HA was right and the DA’s diagnosis differed (defer wins);</li>
+<li><strong>corrected</strong> — the HA was wrong and the DA’s diagnosis was right (defer loses).</li>
+</ul>
+<p>Seven systems were tested with Holm correction. A secondary rule, deferring only when the HA’s confidence exceeded a validation-chosen threshold, collapsed to “always defer” because the HA was rarely less accurate.</p>
+</section>
+<section id="slide-33-ablation-by-hiding-an-input" class="level1">
+<h1>Slide 33 — Ablation by hiding an input</h1>
+<p>The <strong>hidden-HA</strong> ablation computes the HA after every test (so its answer from the DA’s tests can be scored) but removes its messages from the DA’s prompt. Comparing the DA’s accuracy with and without the message measures <strong>reliance</strong>: how much the trained DA depends on that input at inference. It does not measure what a DA could learn without an HA, because the DA was trained with the message present; the missing input is out of distribution. The A7 ablation (a DA <em>trained</em> without any HA) answers that.</p>
+</section>
+<section id="slide-34-the-composite-system-and-why-training-to-defer-hurt" class="level1">
+<h1>Slide 34 — The composite system and why training to defer hurt</h1>
+<p><strong>H3a + defer</strong> composes two fixed components chosen before testing: H3a’s DA for the search, the frozen HA for the label. <strong>H3c</strong> builds deferral into training, so the DA’s reward depends only on whether the HA is right at the moment it stops. This weakens the DA’s credit-assignment signal: its own diagnosis tokens no longer affect reward, and many rollouts in a group reach the same HA answer, so advantages are often zero. A plausible reading of the result (−4.6 vs H3a + defer) is that a DA that must name the disease builds a better internal model of the case and therefore searches better.</p>
 </section>
 <section id="slide-35-external-validation" class="level1">
 <h1>Slide 35 — External validation</h1>
