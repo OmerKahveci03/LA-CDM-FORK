@@ -54,5 +54,26 @@ sbatch --dependency=afterany:$j slurm/train_solo_da.sbatch                 # spa
 ## Results
 
 **Run log:** submitted on November 28, 2026: 53196492 (smoke, 4 steps) → 53196493 (700 steps) → 53196494 (spare).
+53196493 started from step 0 and reached its 24 h limit at step 675; 53196494 resumed from checkpoint-675 with the
+resume fix (`[resume] restored adapter 'default' ... 448 tensors`) and finished step 700. Full 700 steps; no fallback.
 
-(to be filled in)
+**Validation curve** (240 patients × 4 sampled rollouts; job 53384108, `train/episodes/val_curve.csv`):
+
+| Step | Accuracy | Undiagnosed | Macro F1 | Tests | Cost | HA (hidden) accuracy |
+|---|---|---|---|---|---|---|
+| 0 | 2.5% | 96.2% | 4.6% | 0.98 | $701 | 80.1% |
+| 100 | 57.5% | 22.5% | 59.6% | 1.55 | $1,153 | 79.6% |
+| **200** | **61.0%** | 14.1% | 60.1% | 1.86 | $1,025 | 79.1% |
+| 300 | 54.7% | 15.2% | 54.1% | 2.01 | $841 | 77.0% |
+| 400 | 60.5% | 7.2% | 54.0% | 1.83 | $485 | 76.3% |
+| 500 | 57.7% | 12.8% | 54.2% | 1.88 | $462 | 76.8% |
+| 600 | 60.5% | 6.6% | 54.6% | 1.78 | $355 | 76.2% |
+| 700 | 58.5% | 8.6% | 53.4% | 1.57 | $256 | 75.4% |
+
+(The `stage` labels printed by `validation_curve.py` refer to the baseline's three-phase schedule and do not
+apply: this run trains only the DA.)
+
+**Step chosen: 200** (61.0%, the highest; no step has < 0.5 tests). Chosen on November 29, 2026, before any A7
+test result. Primary comparison: H3a at step 700, as pre-registered.
+
+(test results to be filled in)
