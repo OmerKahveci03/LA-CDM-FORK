@@ -115,12 +115,15 @@ strategy GRPO finds is path-dependent, not set by the cost weight alone (\cref{s
 \label{sec:related}
 
 \textbf{Sequential clinical diagnosis.} \citet{hager2024evaluation} introduced MIMIC-CDM, built from
-MIMIC-IV \citep{johnson2023mimic}, and showed that off-the-shelf LLMs diagnose poorly when they must
-gather information themselves. LA-CDM \citep{baniharouni2025language} trains a hypothesis-driven agent
-with supervised and reinforcement learning on this benchmark. Closest to our findings, LDTL
-\citep{shen2026ldtl} freezes a diagnostic model fine-tuned on complete records and trains a separate
-test planner by information-gain matching on the same benchmark, and reports that even a random planner
-beats LA-CDM. Other work trains diagnostic agents in simulated environments built from MIMIC-IV
+MIMIC-IV \citep{johnson2023mimic}: 2,400 emergency patients with abdominal pain, evaluated by mean per-class
+accuracy. They showed that open 70B LLMs fall from 59--68\% with full information to 46--55\% when they
+must gather it themselves, well below clinicians, often skipping imaging and misreading laboratory values.
+LA-CDM \citep{baniharouni2025language} trains a hypothesis-driven agent with supervised and reinforcement
+learning on this benchmark. Closest to our findings, LDTL \citep{shen2026ldtl} freezes a diagnostic model
+fine-tuned on complete records and trains a separate planner over three test categories, supervising it
+with how much each category's recorded result raises the diagnoser's probability of the true disease; it
+reports a random planner scoring above LA-CDM's published accuracy, though on a different data split. The
+same signal served as an RL \emph{reward} in our H3b, where the DA learned to game it with cheap tests. Other work trains diagnostic agents in simulated environments built from MIMIC-IV
 \citep{diaggym2025} or orchestrates several prompted roles without training \citep{nori2025sequential}.
 We study LA-CDM itself: which of its two agents limits it, and what decoupling them changes.
 
