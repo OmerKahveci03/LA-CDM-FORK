@@ -487,7 +487,32 @@ A cheaper CT should be *more* attractive. Its cheap tests starve the HA too (**7
 ~1:00. Motivation: H3b dropped CT, and the baseline drifted away from tests (slide 18). Under the reward a CT costs 0.128, about 13 accuracy points of reward, so maybe CT simply looks too expensive: halve every test's cost and the DA should order more CT. Pre-registered prediction: more accuracy than H3a. The opposite: no CT at all, the same cheap-panel strategy as H3b; the HA's answer from these tests is only 76.7%. So "the cost weight makes tests not worth it" is incomplete. An expensive test that pays off only sometimes is rarely reinforced in small groups. Single runs, so we cannot separate the reward change from run-to-run variation.
 :::
 
-## H4 · A contrastive HA that can keep learning
+## H4 · A different kind of HA: contrastive language models
+
+:::: {.columns}
+::: {.column width="50%"}
+::: {.card}
+<div class="h">What is a CLM? [@kwok2026clm]</div>
+<div class="b">Our HA so far <b>writes</b> its answer word by word: “Hypothesis: appendicitis”.<br><br>A contrastive model instead <b>compares</b>: it embeds the patient record and each of the 4 disease names, and picks the closest — like CLIP, but text to text.</div>
+:::
+:::
+::: {.column width="50%"}
+::: {.card .o}
+<div class="h">Why try one?</div>
+<div class="b">1 · The frozen HA (H3) never adapts to the records the DA produces<br><br>2 · Training an 8B HA alongside the DA is what hurt LA-CDM (slide 19)<br><br>3 · A CLM trains only <b>two tiny heads</b> on a frozen LLM → it can keep learning <b>cheaply</b>, without touching the DA</div>
+:::
+:::
+::::
+
+::: {.takeaway .blue-bar}
+Question for H4: can an HA that **keeps learning** while the DA trains do better than a frozen one?
+:::
+
+::: notes
+~1:00. So far every HA is generative: it writes "Hypothesis: X" and we parse it, or read the probability of each disease name. Contrastive language models (Kwok et al., 2026) take the CLIP idea to text: a frozen LLM embeds the situation and each possible answer, and small trained heads map both into one space where the right pairs are close. For us the "answers" are the four disease names. Why try it: H3's frozen HA cannot adapt as the DA's behaviour changes; LA-CDM adapted its HA by training the whole shared adapter, and slide 19 showed the side effects. Here the 8-billion-parameter model never changes, only two small heads do, so the HA can keep learning at almost no cost and without interfering with the DA. Its confidence also comes straight from a softmax over the four diseases. Next slide: how it is built.
+:::
+
+## H4 · How the contrastive HA is built
 
 ![](figs/clm_arch.svg){width="92%" fig-align="center"}
 
@@ -496,7 +521,7 @@ Only two small heads (≈ 7M params each) train → they can update **online** w
 :::
 
 ::: notes
-~1:00. Following Contrastive Language Models: a frozen LLM embeds the HA prompt and each "Final diagnosis: X". Two heads map both into a 512-d space; cosine similarity times a learned temperature, softmax over four diseases. Trained with InfoNCE. Joint arm: one AdamW step per DA step on that step's records plus 32 replayed rows. Frozen arm: heads fixed.
+~1:00. Following Contrastive Language Models (previous slide): a frozen LLM embeds the HA prompt and each "Final diagnosis: X". Two heads map both into a 512-d space; cosine similarity times a learned temperature, softmax over four diseases. Trained with InfoNCE. Joint arm: one AdamW step per DA step on that step's records plus 32 replayed rows. Frozen arm: heads fixed.
 :::
 
 ## H4 · Results
@@ -535,7 +560,7 @@ Hide the HA and the DA can't **name the disease**, though its tests stay good. A
 ~1:15. We compute the HA from the DA's tests but never show it. The baseline DA collapses to 59.2% with a quarter undiagnosed; H3a's DA to 73.3%. Yet the HA's answer from those same tests stays at 89.6% / 87.5%. But those DAs were trained with an HA, so this measures reliance. So we trained a new DA for 700 steps that never sees a hypothesis (A7; the HA is computed silently). It reaches only 70.4% on test, 15.4 points below H3a (p < 0.001, pre-registered), at the same cost, with more tests (2.13 vs 1.27). Its tests are also somewhat less useful: the silent HA reaches 83.3% from them vs 88.3% from H3a's (−5.0, significant). The hypotheses matter during training, not only at diagnosis. Single run.
 :::
 
-## Best system: H3a + defer
+## Best trade-off: H3a + defer
 
 ![](figs/acc_cost_defer.png){width="64%" fig-align="center"}
 
@@ -552,7 +577,7 @@ Hide the HA and the DA can't **name the disease**, though its tests stay good. A
 :::
 
 ::: notes
-~1:00. Fixed before testing: H3a's DA picks the tests, the frozen HA names the disease. Leaning better, not significant with 240 patients, and 19% cheaper. Building deferral into training (H3c) hurt: a DA whose own diagnosis doesn't count seems to learn a worse search.
+~1:00. Fixed before testing: H3a's DA picks the tests, the frozen HA names the disease. Leaning better, not significant with 240 patients, and 19% cheaper. Why 'trade-off' and not 'best': other systems with defer reach similar accuracy (baseline DA + our HA 89.2%, H4b and H4c frozen 88.8%), but all cost $1,190-1,435; none of these differences is significant. H3a + defer matches them at the lowest cost, and held up externally (92.1% vs 86.8%, $298 cheaper). Building deferral into training (H3c) hurt: a DA whose own diagnosis doesn't count seems to learn a worse search.
 :::
 
 ## Training longer learns to skip tests
@@ -626,19 +651,19 @@ H3a's saving **replicates** (−$298, p < 0.001). The jointly trained CLM system
 ::: {.column width="50%"}
 ::: {.card .o}
 <div class="h">Limitations</div>
-<div class="b">• one training run per configuration (runs differ by up to 11 val. pts)<br>• 240 test patients; 25 diverticulitis<br>• different backbone from LA-CDM<br>• one hospital system; small, easier external set</div>
+<div class="b">• one training run per configuration (runs differ by up to 11 val. pts)<br>• 240 test patients; 25 diverticulitis<br>• different backbone from LA-CDM<br>• one hospital system; small, easier external set<br>• the DA's test strategy varies from run to run (H3b, H3d)</div>
 :::
 :::
 ::: {.column width="50%"}
 ::: {.card}
 <div class="h">Next</div>
-<div class="b">• several seeds per configuration<br>• exploration bonus for expensive, informative tests<br>• select checkpoints on behaviour + accuracy<br>• A7: a DA trained with no HA at all (running)</div>
+<div class="b">• several seeds per configuration<br>• exploration bonus for expensive, informative tests<br>• select checkpoints on behaviour + accuracy<br>• the HA helps the DA learn (A7) → give the DA richer HA signals, e.g. its full probabilities</div>
 :::
 :::
 ::::
 
 ::: notes
-~0:50. Honest about noise. The A7 ablation is training now and will answer whether the HA helps the DA learn, or only diagnose.
+~0:50. Honest about noise: one run per configuration, and the same recipe can settle on a CT strategy or a cheap-panel strategy. Next steps follow from the results: seeds; a reward or exploration bonus so expensive informative tests get tried; checkpoint choice that looks at behaviour (tests, CT rate), not only accuracy. A7 showed the HA's hypotheses help the DA learn (a DA trained alone is 15 points worse), so the HA's signal is worth enriching, for example by showing the DA the HA's full probabilities rather than only its top guess.
 :::
 
 ## Thank you {.uf-section .center background-color="#0021A5"}

@@ -193,7 +193,7 @@ def h2():
 
 # 8. Accuracy vs cost, all systems --------------------------------------------------------------------------
 SYS = {  # name: (DA acc, cost, defer acc)
-    "Baseline": (85.4, 1259, 87.1), "Baseline DA\n+ sep. HA": (85.4, 1285, 89.2), "H3a": (85.8, 1025, 88.3),
+    "Baseline": (85.4, 1259, 87.1), "Baseline DA\n+ our HA": (85.4, 1285, 89.2), "H3a": (85.8, 1025, 88.3),
     "H3b": (74.6, 536, 78.3), "H3c": (83.8, 1035, None), "H3d": (75.4, 467, None), "H4b": (82.9, 1235, 88.8),
     "H4c joint": (84.2, 1189, 87.5), "H4c frozen": (82.1, 1434, 88.8),
 }
@@ -203,7 +203,7 @@ def acc_cost(defer=False, name="acc_cost", only=None):
     """only: names to plot (default all), so a slide shows only systems introduced so far."""
     fig, ax = plt.subplots(figsize=(8.4, 4.6))
     clean(ax, "both")
-    off = {"Baseline": (12, -12), "Baseline DA\n+ sep. HA": (16, 22), "H3a": (-14, 4), "H3b": (12, -4), "H3c": (-12, -8),
+    off = {"Baseline": (12, -12), "Baseline DA\n+ our HA": (16, 22), "H3a": (-14, 4), "H3b": (12, -4), "H3c": (-12, -8),
            "H3d": (-12, 0), "H4b": (-12, -8), "H4c joint": (-12, 6), "H4c frozen": (12, -6)}
     for n, (a, c, d) in SYS.items():
         if only is not None and n not in only:
@@ -264,7 +264,7 @@ def testmix(ncols=4, name="testmix"):
 
 # 10. Defer dumbbell ---------------------------------------------------------------------------------------
 def defer():
-    rows = [("Baseline", 85.4, 87.1, "11/7"), ("Baseline DA + sep. HA", 85.4, 89.2, "14/5"), ("H3a", 85.8, 88.3, "8/2"),
+    rows = [("Baseline", 85.4, 87.1, "11/7"), ("Baseline DA + our HA", 85.4, 89.2, "14/5"), ("H3a", 85.8, 88.3, "8/2"),
             ("H3b", 74.6, 78.3, "14/5"), ("H4b", 82.9, 88.8, "20/6"), ("H4c joint", 84.2, 87.5, "9/1"),
             ("H4c frozen", 82.1, 88.8, "18/2*")]
     fig, ax = plt.subplots(figsize=(8.0, 4.4))

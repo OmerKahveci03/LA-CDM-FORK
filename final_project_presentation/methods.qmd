@@ -23,7 +23,7 @@ format:
 ---
 
 This document explains, slide by slide, every method the talk refers to. Slide numbers match the deck
-(`slides.html`, 39 slides). It is deliberately theoretical: the slides show *what happened*; this explains
+(`slides.html`, 40 slides). It is deliberately theoretical: the slides show *what happened*; this explains
 *why the tools behave as they do*. Throughout, a patient is $x$ with true disease $y \in \mathcal{Y}$,
 $|\mathcal{Y}| = 4$ (appendicitis, cholecystitis, diverticulitis, pancreatitis), and the set of requestable
 tests is $\mathcal{T}$, $|\mathcal{T}| = 12$.
@@ -250,7 +250,7 @@ level; it is a check of agreement, not a proof of equality.
   600). It is used only to rank checkpoints, never to compare with the paper.
 * **Why test counts drift to zero.** GRPO's advantage is a reward minus its group mean. Once all four rollouts
   of a patient reach the same diagnosis, the diagnosis and format terms are equal and cancel, and the only
-  remaining difference is test cost, so every such group pushes towards fewer or cheaper tests (slide 33).
+  remaining difference is test cost, so every such group pushes towards fewer or cheaper tests (slide 34).
 * **Discrimination of confidence** is the AUROC of slide 23; 0.50 means confidence no longer ranks right
   answers above wrong ones.
 
@@ -303,7 +303,7 @@ zero-shot model) a comparable probability, and supplies the confidence used for 
 * **Expected calibration error** [@guo2017calibration]. Bin predictions by confidence into $M = 10$ bins
   $B_m$ and average the gap between accuracy and confidence:
   $\mathrm{ECE} = \sum_m \tfrac{|B_m|}{n}\,\big|\operatorname{acc}(B_m) - \operatorname{conf}(B_m)\big|$.
-* **AUROC of confidence** (slide 29): treat "the HA is right" as the positive class and its
+* **AUROC of confidence** (slide 30): treat "the HA is right" as the positive class and its
   confidence as the score. AUROC is the probability that a randomly chosen right answer receives a higher
   confidence than a randomly chosen wrong one: it measures whether confidence *ranks* errors, independently
   of calibration.
@@ -346,7 +346,17 @@ lock into a cheap-panel strategy before it explores CT enough to learn its value
 **exploration problem** of on-policy RL with small groups; remedies include more rollouts per prompt,
 entropy or exploration bonuses for informative tests, and several seeds per configuration.
 
-# Slide 28 — A contrastive hypothesis agent
+# Slide 28 — Generative versus contrastive scoring
+
+* **Generative HA:** the answer is text produced token by token; its "probability" for a disease is the
+  probability of that disease's tokens after "Hypothesis:" (slide 22).
+* **Contrastive HA:** a scoring function $s(	ext{record}, 	ext{answer})$ between two embeddings; the
+  answer set is fixed (four diseases), so the softmax over the four scores is a proper distribution by
+  construction, and there is nothing to parse.
+* **Why it suits online learning:** with the LLM frozen, its embeddings of past records can be cached and
+  only the small heads change, so an update after every DA step is cheap and cannot alter the DA's weights.
+
+# Slide 29 — A contrastive hypothesis agent
 
 Following contrastive language models [@kwok2026clm], the HA becomes a **dual encoder**:
 
@@ -368,7 +378,7 @@ learn, which makes **online updates** cheap. In the joint arm, after every DA st
 step on that step's HA records (labelled with the true disease) mixed with 32 replayed training rows;
 **experience replay** limits catastrophic forgetting when the online data distribution drifts.
 
-# Slide 29 — Non-inferiority, ensembles and confidence bounds
+# Slide 30 — Non-inferiority, ensembles and confidence bounds
 
 * **Non-inferiority (H4a).** Instead of asking "is B better than A?", we ask "is B not worse than A by more
   than a margin $\delta$?". With $\delta = 3$ points, B is non-inferior if the lower bound of the 95% CI of
@@ -382,7 +392,7 @@ step on that step's HA records (labelled with the true disease) mixed with 32 re
 * **Probability averaging** of different HAs is the simplest ensemble; it helps only when members make
   *different* errors, which the fine-tuned HA and the CLM HA (same backbone, 235/240 agreement) do not.
 
-# Slide 30 — Who should decide: deferral as a decision rule
+# Slide 31 — Who should decide: deferral as a decision rule
 
 Defer is a special case of **learning to defer / selective prediction**: route the final decision to the
 component that is more accurate. Its value per system is tested with the exact McNemar test on the patients
@@ -394,7 +404,7 @@ where the DA and the HA disagree, decomposed as
 Seven systems were tested with Holm correction. A secondary rule, deferring only when the HA's confidence
 exceeded a validation-chosen threshold, collapsed to "always defer" because the HA was rarely less accurate.
 
-# Slide 31 — Ablation by hiding an input
+# Slide 32 — Ablation by hiding an input
 
 The **hidden-HA** ablation computes the HA after every test (so its answer from the DA's tests can be
 scored) but removes its messages from the DA's prompt. Comparing the DA's accuracy with and without the
@@ -402,7 +412,7 @@ message measures **reliance**: how much the trained DA depends on that input at 
 measure what a DA could learn without an HA, because the DA was trained with the message present; the
 missing input is out of distribution. The A7 ablation (a DA *trained* without any HA) answers that.
 
-# Slide 32 — The composite system and why training to defer hurt
+# Slide 33 — The composite system and why training to defer hurt
 
 **H3a + defer** composes two fixed components chosen before testing: H3a's DA for the search, the frozen HA
 for the label. **H3c** builds deferral into training, so the DA's reward depends only on whether the HA is
@@ -411,7 +421,7 @@ longer affect reward, and many rollouts in a group reach the same HA answer, so 
 A plausible reading of the result (−4.6 vs H3a + defer) is that a DA that must name the disease builds a
 better internal model of the case and therefore searches better.
 
-# Slide 33 — Why longer training converges on skipping tests
+# Slide 34 — Why longer training converges on skipping tests
 
 With $R = \mathbb{1}[\text{correct}] + \mathbb{1}[\text{format}] - \lambda \sum \tilde c$, a policy's
 expected reward is (ignoring format)
@@ -431,7 +441,7 @@ not the clinically desirable one. Two practical consequences:
 * **Accuracy-only checkpoint selection is blind** to this change; adding a behavioural constraint (≥ 0.5
   tests per patient) was gamed with cheap panels. Selection should look at tests ordered and cost as well.
 
-# Slide 34 — External validation
+# Slide 35 — External validation
 
 The 152 published case reports test **transportability**: the fixed systems are run once, without tuning,
 on data from outside MIMIC. Paired comparisons against the baseline use the same statistics as on MIMIC.
@@ -439,7 +449,7 @@ Two caveats bound the interpretation: the set is small (wide CIs), and it is pro
 reports name the diagnosis for 37% of patients, a form of label leakage), so the claim is "generalises at
 least as well", not "better".
 
-# Slides 35–37 — Summary, limitations and variance
+# Slides 36–38 — Summary, limitations and variance
 
 * **Run-to-run variance.** RL fine-tuning is noisy: an accidental repeat of steps 100–700 differed from the
   original by up to ~11 validation points at the same step. With one run per configuration, differences of
