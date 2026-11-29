@@ -199,12 +199,15 @@ SYS = {  # name: (DA acc, cost, defer acc)
 }
 
 
-def acc_cost(defer=False, name="acc_cost"):
+def acc_cost(defer=False, name="acc_cost", only=None):
+    """only: names to plot (default all), so a slide shows only systems introduced so far."""
     fig, ax = plt.subplots(figsize=(8.4, 4.6))
     clean(ax, "both")
     off = {"Baseline": (12, -12), "Baseline DA\n+ sep. HA": (16, 22), "H3a": (-14, 4), "H3b": (12, -4), "H3c": (-12, -8),
            "H3d": (-12, 0), "H4b": (-12, -8), "H4c joint": (-12, 6), "H4c frozen": (12, -6)}
     for n, (a, c, d) in SYS.items():
+        if only is not None and n not in only:
+            continue
         col = ORANGE if n == "H3a" else BLUE if n == "Baseline" else GRAY
         ax.scatter(c, a, s=140 if col != GRAY else 90, color=col, zorder=3, edgecolor="white", linewidth=1.5)
         if defer and d is not None:
@@ -231,11 +234,12 @@ def acc_cost(defer=False, name="acc_cost"):
 
 
 # 9. Test mix heat map -------------------------------------------------------------------------------------
-def testmix():
+def testmix(ncols=4, name="testmix"):
+    """ncols=3 drops the H3d column (slide 24 comes before H3d is introduced)."""
     tests = ["CT", "Ultrasound", "Radiograph", "Blood count", "Liver panel", "Basic metabolic"]
-    cols = ["Baseline DA\n+ sep. HA", "H3a", "H3b\n(belief reward)", "H3d\n(cost × 0.5)"]
+    cols = ["Baseline DA\n+ our HA", "H3a", "H3b\n(belief reward)", "H3d\n(cost × 0.5)"][:ncols]
     m = np.array([[68.3, 66.7, 1.7, 0.0], [20.0, 3.8, 12.1, 0.8], [5.0, 2.1, 33.3, 36.7],
-                  [8.3, 30.8, 74.2, 95.8], [15.0, 7.9, 18.3, 18.8], [0.8, 13.8, 6.7, 48.8]])
+                  [8.3, 30.8, 74.2, 95.8], [15.0, 7.9, 18.3, 18.8], [0.8, 13.8, 6.7, 48.8]])[:, :ncols]
     from matplotlib.colors import LinearSegmentedColormap
     cmap = LinearSegmentedColormap.from_list("ufb", ["#F4F6FC", "#9FB0E6", BLUE, DARK])
     fig, ax = plt.subplots(figsize=(7.4, 4.2))
@@ -245,17 +249,17 @@ def testmix():
             v = m[i, j]
             ax.text(j, i, f"{v:.0f}%" if v >= 1 or v == 0 else f"{v:.1f}%", ha="center", va="center", fontsize=12,
                     color="white" if v > 45 else INK, fontweight="bold" if i == 0 else "normal")
-    ax.set_xticks(range(4), cols, fontsize=11)
+    ax.set_xticks(range(ncols), cols, fontsize=11)
     ax.set_yticks(range(len(tests)), tests, fontsize=12)
     ax.xaxis.tick_top()
     for s in ax.spines.values():
         s.set_visible(False)
-    ax.set_xticks(np.arange(-.5, 4, 1), minor=True)
+    ax.set_xticks(np.arange(-.5, ncols, 1), minor=True)
     ax.set_yticks(np.arange(-.5, 6, 1), minor=True)
     ax.grid(which="minor", color="white", lw=2)
     ax.tick_params(which="both", length=0)
-    ax.add_patch(plt.Rectangle((-0.5, -0.5), 4, 1, fill=False, ec=ORANGE, lw=2.5))
-    save(fig, "testmix")
+    ax.add_patch(plt.Rectangle((-0.5, -0.5), ncols, 1, fill=False, ec=ORANGE, lw=2.5))
+    save(fig, name)
 
 
 # 10. Defer dumbbell ---------------------------------------------------------------------------------------
@@ -361,6 +365,6 @@ def external():
 
 
 if __name__ == "__main__":
-    cohort(); hager(); lacdm(); ldtl(); repro(); h1(); h2(); acc_cost(); acc_cost(True, "acc_cost_defer")
-    testmix(); defer(); hidden(); drift(); external()
+    cohort(); hager(); lacdm(); ldtl(); repro(); h1(); h2(); acc_cost(only={"Baseline", "H3a", "H3b"})
+    acc_cost(True, "acc_cost_defer", only=set(SYS) - {"H3d"}); testmix(3); defer(); hidden(); drift(); external()
     print(sorted(p.name for p in OUT.glob("*.png")))

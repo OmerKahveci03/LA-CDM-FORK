@@ -406,23 +406,23 @@ Score every HA the same way: read its probability for each disease name after **
 ![](figs/acc_cost.png){width="74%" fig-align="center"}
 
 ::: {.takeaway}
-H3a: 85.8% vs 85.4% (n.s.) at **$1,025 vs $1,259**. H3b: **−10.8 pts** — the belief reward is gamed.
+H3a: 85.8% vs 85.4% (n.s.) at **$1,025 vs $1,259**. H3b: **−10.8 pts**, but half the cost — why? Next slide.
 :::
 
 ::: notes
-~1:00. Each dot is a system on the 240 test patients. H3a matches the baseline's accuracy but is $234 cheaper per case, Holm p = 0.003. H3b is significantly worse. Gray dots are the other variants we'll meet.
+~1:00. Each dot is a system on the 240 test patients. H3a matches the baseline's accuracy but is $234 cheaper per case, Holm p = 0.003. H3b is significantly worse (−10.8, Holm p = 0.004) yet spends only $536 per case.
 :::
 
-## Where the savings and the damage come from
+## H3b · Why the belief reward backfired
 
-![](figs/testmix.png){width="62%" fig-align="center"}
+![](figs/testmix.png){width="54%" fig-align="center"}
 
 ::: {.takeaway .blue-bar}
-H3a keeps **CT** and drops ultrasound. H3b and H3d (later) **abandon CT** for cheap panels.
+Reward = correct + format − cost **+ the HA's probability of the true disease**. A CT ($1,306) rarely raises that probability by more than its cost (0.128); cheap labs nudge it for almost nothing → H3b **drops CT (67% → 2%)** for cheap panels, and even the HA falls (89% → 78%).
 :::
 
 ::: notes
-~1:00. Share of test patients receiving each test. H3a: CT 67%, ultrasound falls from 20% to 4%, blood panels rise. H3b: CT 2%. The belief reward pays for every small nudge in the HA's probability, so several cheap labs beat one decisive CT. Keep the H3d column in mind for slide 31.
+~1:15. Share of test patients receiving each test. H3a keeps CT at 67% and drops ultrasound (20% to 4%). H3b: CT 2%, blood count 74%, radiograph 33%, electrolytes and urinalysis up. The frozen HA is often fairly sure after the history alone, so one CT's gain in the true disease's probability is usually below its reward cost, while several cheap labs each add a little. The DA optimised the proxy (HA belief) instead of the goal (a right diagnosis): specification gaming. It is a search failure, not the DA ignoring the HA: the HA's own answer from H3b's tests falls from 89.2% to 78.3%. LDTL uses the same signal as a supervised target, which cannot be gamed this way.
 :::
 
 ## H4 · A contrastive HA that can keep learning
@@ -534,11 +534,11 @@ The DA still **chooses good tests** without the HA — it needs the HA to **name
 <br>
 
 ::: {.takeaway .blue-bar}
-A cheaper CT should be *more* attractive. GRPO with 1 patient × 4 rollouts seems to **lock into whichever strategy it finds early** → path dependence.
+A cheaper CT should be *more* attractive. Its cheap tests starve the HA too (**76.7%** vs 88.3% from H3a's). GRPO with 1 patient × 4 rollouts seems to **lock into whichever strategy it finds early** → path dependence.
 :::
 
 ::: notes
-~1:00. Pre-registered prediction: more accuracy. The opposite: no CT at all, the same cheap-panel strategy as H3b. So "the cost weight makes tests not worth it" is incomplete. An expensive test that pays off only sometimes is rarely reinforced in small groups. Single runs, so we cannot separate the reward change from run-to-run variation.
+~1:00. Motivation: after H3b and the drift, maybe CT just looks too expensive, so halve every test's cost and the DA should order more CT. Pre-registered prediction: more accuracy than H3a. The opposite: no CT at all, the same cheap-panel strategy as H3b; the HA's answer from these tests is only 76.7%. So "the cost weight makes tests not worth it" is incomplete. An expensive test that pays off only sometimes is rarely reinforced in small groups. Single runs, so we cannot separate the reward change from run-to-run variation.
 :::
 
 ## External validation · 152 published case reports
