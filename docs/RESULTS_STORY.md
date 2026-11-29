@@ -233,6 +233,8 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
     −10.0 (p = 0.002); vs H3a + defer −12.9.
   - It ordered **no CT at all** and almost no ultrasound: blood count 96%, metabolic panel 49%,
     radiograph 37%. The same cheap-test strategy as H3b.
+  - The HA's final hypothesis from H3d's tests: **76.7%** [70.9, 81.6] (H3a's: 88.3%). The cheap tests starve
+    the HA too, so the loss is in the search, not the DA ignoring the HA.
   - **Verdict: rejected, in the opposite direction.** A cheaper CT did not make the DA use it, so "the cost
     weight makes tests not worth it" is incomplete. GRPO (one patient, 4 rollouts per step) appears to
     lock into whichever test strategy it finds early; H3a found CT, H3b and H3d did not. Single run each.

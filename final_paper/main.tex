@@ -285,7 +285,7 @@ H4b: baseline DA + CLM HA & CLM & 600 & 82.9 & 88.8 & $-2.5$ [$-6.7$, $+1.3$] & 
 H4c joint: heads learn online & CLM & 600 & 84.2 & 87.5 & $-1.2$ [$-6.2$, $+4.2$] & 1.39 & \$1,189 \\
 H4c frozen: heads fixed & CLM & 400 & 82.1 & 88.8 & $-3.3$ [$-8.3$, $+1.7$] & 1.50 & \$1,434 \\
 \midrule
-H3d: H3a, cost weight 0.5 & separate & 700 & 75.4 & \todo{} & $\mathbf{-10.0}$ [$-15.8$, $-4.2$] & 2.06 & \$467 \\
+H3d: H3a, cost weight 0.5 & separate & 700 & 75.4 & 76.7 & $\mathbf{-10.0}$ [$-15.8$, $-4.2$] & 2.06 & \$467 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -464,7 +464,8 @@ validation accuracy alone cannot detect the change.
 weight halved, pre-registering an increase in accuracy over H3a. The opposite happened: H3d reached
 75.4\%, \textbf{significantly worse} than H3a ($-10.4$ [$-15.4$, $-5.4$], 7 vs.\ 32 patients, $p<0.001$) and
 than the baseline ($-10.0$). It ordered more tests (2.06 per patient) but \emph{no} CT and almost no
-ultrasound, relying on blood panels and radiographs (\$467 per case), the same strategy as H3b. A CT that
+ultrasound, relying on blood panels and radiographs (\$467 per case), the same strategy as H3b. These tests also
+starved the HA: its answer from them was 76.7\%, against 88.3\% from H3a's tests. A CT that
 costs half as much reward should be \emph{more} attractive, so the cost weight alone does not explain the
 DA's test choices. We think GRPO, with one patient and four rollouts per step, locks into the test
 strategy it discovers early: an expensive test that pays off only some of the time is rarely reinforced.

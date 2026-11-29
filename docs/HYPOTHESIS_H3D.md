@@ -100,6 +100,10 @@ shows whether they help the HA.
 **Tests ordered (share of test patients):** CT **0%**, MRI 0%, ultrasound 0.8%, radiograph 36.7%, blood count
 95.8%, basic metabolic panel 48.8%, liver panel 18.8%. No CT for any disease.
 
+**The HA's final hypothesis from H3d's tests** (`stats_final_hypothesis/test_stats.md`): **76.7%** [70.9, 81.6],
+class-mean 74.7%, vs 88.3% from H3a's tests and 87.1% from the baseline's. The cheap tests leave the HA
+without the information it needs, so the loss is in the search, not in the DA ignoring the HA.
+
 **Verdict: rejected, in the opposite direction.** Halving the cost weight did not buy accuracy: the DA
 settled on cheap laboratory panels and radiographs and never used CT, much like H3b (CT 1.7%, 74.6%). With
 CT costing half as much reward it should have been *more* attractive, so the simple account ("the cost
