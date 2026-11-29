@@ -19,11 +19,11 @@ the paper appeared in the ICML proceedings.
 
 ## Still to do (marked `\todo{...}` in red in the PDF)
 
-- **Authors:** Omer Kahveci, Piyush Chaudari, Edward Kemp, and the corresponding email (done). Still
+- **Authors:** Omer Kahveci, Piyush Chaudhari, Edward Kemp, and the corresponding email (done). Still
   needed: shared-authorship symbols (`[equal]` plus a footnote) if any authors share a position.
-- **Author Contributions:** Piyush Chaudari's contribution.
+- **Author Contributions:** Piyush Chaudhari's contribution.
 - **Acknowledgements:** Dr. Liu and the group, if appropriate.
-- **H3d** results (Table 1, last row, and Section 5.7) once the run is tested.
+- **A7** (solo DA) results in Section 5.6, once the test run finishes. (H3d is done.)
 - **References marked `TODO: verify`** in `references.bib` (DiagGym, Sequential Diagnosis, the
   Contrastive-LM blog post, the Liu et al. author list, the LA-CDM venue): confirm titles and authors
   before submitting. Hager et al. and LDTL have been checked against their sources.

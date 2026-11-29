@@ -285,18 +285,6 @@ Group-relative RL rewards *any* difference within a group — including how quic
 ~1:00. Weeks 6–7. Per-episode logs showed two interacting problems. The second is a nice illustration of GRPO: advantages are relative within the group, so when every rollout fails, a tiny cost difference becomes a full-strength signal.
 :::
 
-## The reproduction matches the paper
-
-![](figs/repro.png){width="72%" fig-align="center"}
-
-::: {.takeaway}
-85.4% accuracy (84.3% per-class) at **$1,259** — the paper's 81.3% and $1,296 lie inside our 95% intervals.
-:::
-
-::: notes
-~0:50. Step 600 of the full-pass run. LA-CDM reports mean per-class accuracy, so compare 84.3 with 81.3. Zero-shot Llama scored 8.8%, almost entirely format failures. This is the baseline for everything that follows.
-:::
-
 ## How we judge a difference {.center}
 
 :::: {.columns}
@@ -329,7 +317,39 @@ With 240 patients a paired difference needs to be roughly **± 4–7 points** to
 :::
 
 ::: notes
-~0:40. Brief. Wilson intervals for single accuracies. All details in methods.qmd, slide 17.
+~0:40. Brief. Every comparison is paired: the same 240 patients for both systems. All details in methods.qmd, slide 16.
+:::
+
+## The reproduction matches the paper
+
+![](figs/repro.png){width="72%" fig-align="center"}
+
+::: {.takeaway}
+85.4% accuracy (84.3% per-class) at **$1,259** — the paper's 81.3% and $1,296 lie inside our 95% intervals.
+:::
+
+::: notes
+~0:50. Step 600 of the full-pass run (why step 600: next slide). The intervals around a single accuracy are Wilson intervals (methods.qmd, slide 17). LA-CDM reports mean per-class accuracy, so compare 84.3 with 81.3. Zero-shot Llama scored 8.8%, almost entirely format failures. This is the baseline for everything that follows.
+:::
+
+## Training the baseline: what the curves showed
+
+![](figs/baseline_training.png){width="96%" fig-align="center"}
+
+::: {.cards .three}
+::: {.card}
+<div class="h">Plateau → step 600</div><div class="b">validation peaks at 72.3% (step 600), then drifts down; chosen on validation</div>
+:::
+::: {.card .o}
+<div class="h">Drift to no tests</div><div class="b">tests per case 1.68 → 0.05; steps 1,800+ order <b>none</b> (67–71% from history alone)</div>
+:::
+::: {.card}
+<div class="h">Confidence never improved</div><div class="b">AUROC 0.78 untrained → 0.75 at step 600 → <b>0.50</b> after; ECE 11% → 32%</div>
+:::
+:::
+
+::: notes
+~1:00. Validation: 240 patients × 4 sampled rollouts at temperature 0.9, so it runs about 13 points below test (72.3% vs 85.4% at step 600); use it only to compare checkpoints. Accuracy rose fast to about 65% by step 200, peaked at step 600, and never improved after. Undiagnosed fell from 96% to under 10%. Cost fell from about $1,400 to near $0: once the four rollouts for a patient agree on the diagnosis, test cost is the only difference in reward, so GRPO keeps pushing toward fewer tests. The HA's confidence got worse at separating right from wrong answers; our guess is that the DA's and HA's updates interfere in the shared adapter. These three problems drive the rest of the talk: H1 asks whether the tests matter at all, H2 and H3 give the HA its own frozen adapter.
 :::
 
 ## H1 · Does the DA's choice of tests matter?
@@ -382,7 +402,7 @@ Score every HA the same way: read its probability for each disease name after **
 
 ## H3 · Retrain the DA against the frozen HA
 
-![](figs/grpo.svg){width="80%" fig-align="center"}
+![](figs/grpo.svg){width="72%" fig-align="center"}
 
 :::: {.columns}
 ::: {.column width="50%"}
@@ -397,8 +417,12 @@ Score every HA the same way: read its probability for each disease name after **
 :::
 ::::
 
+::: {.takeaway .blue-bar}
+**Why H3b?** Right/wrong is all-or-nothing: a test that moves the HA toward the truth earns nothing unless the answer flips. A calibrated, frozen HA can **score that progress** (cf. LDTL's information gain).
+:::
+
 ::: notes
-~1:00. GRPO: one patient, four rollouts, each scored; the advantage is reward minus the group mean, so only differences within the group teach. The HA is loaded as a second adapter and never updated. H3a keeps the original reward; H3b adds credit for moving the HA towards the truth.
+~1:15. GRPO: one patient, four rollouts, each scored; the advantage is reward minus the group mean, so only differences within the group teach. The HA is loaded as a second adapter and never updated. H3a keeps the original reward: the cleanest test of a better, frozen HA. H3b asks whether the HA can also be a better teacher. With right/wrong only, a test that raises the HA's probability of the true disease from 0.5 to 0.8 earns nothing if the answer was already right, and when all four rollouts are right the group gives no signal at all. H2 also showed that with a good HA the DA's tests beat random ones by only 8 points, so the DA needs a sharper signal for which tests help. The frozen HA's probability of the true disease gives graded credit, close to LDTL's information gain. This was not possible with the baseline: its shared-adapter HA's confidence stopped separating right from wrong during training (AUROC 0.78 untrained, 0.75 at step 600, about 0.50 after), which is part of why we froze a separately trained HA (ECE 4.5%) in the first place. Because the start-of-episode belief is the same for all four rollouts, rewarding the final belief is the same as rewarding the gain.
 :::
 
 ## H3 · Same accuracy, 19% cheaper
@@ -514,7 +538,7 @@ The DA still **chooses good tests** without the HA — it needs the HA to **name
 :::
 
 ::: notes
-~1:10. Both H4c arms extended to 1,900 steps. After ~1,100 steps tests per patient drop to near zero while validation accuracy rises. The frozen arm's best validation step ordered zero tests on test: 78.8% at $0, yet earns more reward than H3a. Guarding with ≥ 0.5 tests was gamed with cheap labs (77.5% at $223). A better HA made tests less valuable to a cost-sensitive DA.
+~1:10. The same drift we saw in the baseline (slide 18), now with our HA. Both H4c arms extended to 1,900 steps. After ~1,100 steps tests per patient drop to near zero while validation accuracy rises. The frozen arm's best validation step ordered zero tests on test: 78.8% at $0, yet earns more reward than H3a. Guarding with ≥ 0.5 tests was gamed with cheap labs (77.5% at $223). A better HA made tests less valuable to a cost-sensitive DA.
 :::
 
 ## H3d · Halve the cost weight → more CT? No. {.center}
