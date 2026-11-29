@@ -76,4 +76,38 @@ apply: this run trains only the DA.)
 **Step chosen: 200** (61.0%, the highest; no step has < 0.5 tests). Chosen on November 29, 2026, before any A7
 test result. Primary comparison: H3a at step 700, as pre-registered.
 
-(test results to be filled in)
+**Test results** (240 MIMIC test patients; job 53384656 test, 53384657 stats; `outputs/h3/solo_ha0/stats_*`):
+
+| | Solo DA, step 200 | H3a, step 700 | Baseline |
+|---|---|---|---|
+| DA's diagnosis (accuracy) | **70.4%** [64.4, 75.8] | 85.8% [80.9, 89.7] | 85.4% [80.4, 89.3] |
+| Class-mean accuracy | 65.4% | 84.8% | 84.3% |
+| Macro F1 | 66.5% | 82.2% | 84.0% |
+| Undiagnosed | 0.4% | 0.4% | 2.1% |
+| Tests per patient | 2.13 | 1.27 | 1.19 |
+| Cost per case | $1,006 | $1,025 | $1,259 |
+| HA's final hypothesis from that DA's tests | 83.3% [78.1, 87.5] | 88.3% [83.7, 91.8] | 87.1% [82.2, 90.7] |
+
+**Primary (fixed above): solo minus H3a = −15.4 points [−21.3, −9.6]** (10 vs 47 discordant patients),
+McNemar p < 0.001 (Holm p < 0.001); class-mean −19.5 [−26.9, −12.0]; macro F1 −15.7 [−23.1, −8.3].
+
+**Verdict: supported, "the HA helps the DA learn".** H3a minus solo is entirely above 0. A DA trained from scratch
+without ever seeing a hypothesis diagnoses 15 points worse than one trained against the same HA, at the same
+cost. Its tests are reasonable but weaker: the silent HA reaches 83.3% from them vs 88.3% from H3a's, and it
+orders more of them (2.13 vs 1.27 per patient). It is no better than H3a's DA with the HA hidden at test time
+(A4a, 73.3%), so training alone did not produce a self-sufficient diagnostician. Single run (exploratory); the
+step was chosen at 200 of 700, where validation peaked (61.0%).
+
+**Secondary (paired, Holm within each metric):**
+
+| Comparison | Solo minus other |
+|---|---|
+| DA's diagnosis vs baseline | −15.0 [−21.7, −8.8] (15 vs 51), p < 0.001 |
+| HA's answer from the solo DA's tests vs from H3a's | **−5.0 [−8.3, −2.1]** (2 vs 14), Holm p = 0.008 |
+| HA's answer vs from the baseline's tests | −3.7 [−8.8, +1.2] (13 vs 22), p = 0.175 |
+| Tests per patient vs H3a / baseline | +0.86 / +0.94, both p < 0.001 |
+| Cost vs H3a | −$19 [−96, +58], p = 0.64 (same cost) |
+| Cost vs baseline | −$253 [−334, −172], p < 0.001 |
+
+So the solo DA's search is also significantly worse for the HA than H3a's (−5.0), though not detectably worse
+than the baseline's. The HA helps the DA learn both to diagnose and, to a smaller degree, to choose tests.

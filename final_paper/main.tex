@@ -38,7 +38,7 @@ in Language-Agent Clinical Decision Making}
 
 \begin{icmlauthorlist}
 \icmlauthor{Omer Kahveci}{ufl}
-\icmlauthor{Piyush Chaudari}{ufl}
+\icmlauthor{Piyush Chaudhari}{ufl}
 \icmlauthor{Edward Kemp}{ufl}
 \end{icmlauthorlist}
 
@@ -201,7 +201,9 @@ validation on all 240 validation patients every 100 steps. The best of these che
 
 \subsection{A separately fine-tuned, frozen HA}
 \label{sec:sep-ha}
-The shared adapter trains the HA only on records its own DA produces. Instead, we train a separate LoRA
+The shared adapter trains the HA only on records its own DA produces. Following LDTL
+\citep{shen2026ldtl}, which freezes a diagnoser trained on its own and trains the test planner separately,
+we decouple the two agents, but keep LA-CDM's RL-trained DA and its test costs. We train a separate LoRA
 adapter of the same size for the HA alone, by supervised fine-tuning to answer ``Hypothesis:
 \emph{disease}'' from up to four views of every training patient: history only, all tests, and two random
 subsets of tests (7,676 rows). The checkpoint with the lowest validation loss is kept and frozen. To score
@@ -425,7 +427,12 @@ Hiding the HA from DAs trained with one measures reliance, not what a DA could l
 trained a new DA for 700 steps that never sees a hypothesis (\cref{alg:train}); the frozen HA is still
 computed silently, so we can also score how useful the solo DA's tests are. We pre-registered that the HA
 helps the DA \emph{learn} if H3a minus the solo DA has a 95\% interval above zero.
-\todo{A7 result: solo DA accuracy, vs.\ H3a, the HA's answer from its tests, tests and cost.}
+Its validation accuracy plateaued at 58--61\%, and step 200 was chosen. On test the solo DA reached
+\textbf{70.4\%}, \textbf{significantly worse} than H3a ($-15.4$ [$-21.3$, $-9.6$], 10 vs.\ 47 patients,
+$p<0.001$) and the baseline ($-15.0$), at H3a's cost (\$1,006 vs.\ \$1,025) with more tests (2.13 vs.\ 1.27).
+Its tests were also less useful: the silent HA's answer from them was 83.3\%, against 88.3\% from H3a's
+($-5.0$ [$-8.3$, $-2.1$], Holm $p=0.008$). The solo DA does no better than H3a's DA with the HA hidden
+(73.3\%, \cref{sec:who}), so the hypotheses matter during training, not only at diagnosis.
 
 \subsection{Does a contrastive HA that keeps learning help? (H4b, H4c)}
 \label{sec:clm}
@@ -562,7 +569,7 @@ behaviour as well as accuracy.
 final analyses (separately fine-tuned HA, frozen-HA DA training, deferral, contrastive HA, ablations);
 found and fixed the multi-adapter resume bug; performed the statistical analysis; wrote the paper.
 \textbf{Edward Kemp}: built and audited the external validation set of published case reports and its
-evaluation and disagreement scripts. \textbf{Piyush Chaudari}: \todo{contributions}.
+evaluation and disagreement scripts. \textbf{Piyush Chaudhari}: \todo{contributions}.
 
 \section*{Acknowledgements}
 \todo{Dr.\ Liu and the group, if appropriate.} We used Anthropic Claude to assist with designing

@@ -35,6 +35,10 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
     accuracy, not overall accuracy, so compare it with our 84.3%, not 85.4%. (arXiv v1, June 2025, had no
     cost reward and reported 73.3%.)
   - **The reference for everything below.**
+  - **Its HA grew overconfident over training** (validation, every HA call; `scripts/confidence_curve.py`,
+    job 53389327): accuracy stayed at about 65–72%, but mean confidence rose from 67% to 96%, ECE from 6% to
+    28–30%, and AUROC fell from about 0.72 to 0.54–0.59 by steps 1,800–1,920. The jump starts near step 600
+    (ECE 7% → 14%). The frozen HA during H3a's training stays at ECE 5–7% and AUROC 0.82–0.86 throughout.
 - **Attempt 3** (the baseline recipe with the HA training fix): 75.4%, $1,115, about **10 points below
   the baseline**. One run per version, so this is at least partly run-to-run noise. The HA was the
   weak spot (44% recall on pancreatitis).
@@ -222,9 +226,18 @@ Unless noted, everything is on the same **240 MIMIC test patients**.
   and about 88% with tests, so +10 points of accuracy cost about one CT, and spending nothing scores at
   least as well (frozen step 1,100's 78.8% at $0 beats H3a's 85.8% at $1,025 in reward). **A better HA
   made tests less valuable to a cost-sensitive DA.**
-- **Pending: A7, how good is a DA trained without any HA?** (`docs/ABLATION_A7_SOLO_DA.md`; exploratory,
-  700 steps): a new DA that never sees a hypothesis (the HA is computed silently for measurement),
-  compared with H3a at the same budget. Primary: does the HA help the DA *learn*?
+- **A7: how good is a DA trained without any HA?** (`docs/ABLATION_A7_SOLO_DA.md`; exploratory, 700 steps)
+  - **Rule (fixed before results):** a new DA that never sees a hypothesis (the frozen HA is computed silently,
+    for measurement only), compared with H3a at the same budget. "The HA helps the DA *learn*" if H3a minus
+    solo has a 95% CI above 0.
+  - Step 200 chosen on validation (61.0%; the curve plateaued at 58–61%).
+  - **Test: 70.4%**, 2.13 tests, $1,006. vs H3a **−15.4 [−21.3, −9.6]** (+10/−47, p < 0.001); vs baseline
+    −15.0 (p < 0.001). Same cost as H3a, $253 cheaper than the baseline.
+  - The silent HA's answer from the solo DA's tests: 83.3%, vs 88.3% from H3a's (−5.0 [−8.3, −2.1], Holm
+    p = 0.008) and 87.1% from the baseline's (−3.7, n.s.).
+  - **Verdict: supported.** The HA's hypotheses matter *during training*: a DA trained alone diagnoses 15 points
+    worse and chooses somewhat less useful tests. It does no better than H3a's DA with the HA hidden (A4a,
+    73.3%). Single run.
 - **H3d: does a lower test-cost weight buy accuracy?** (`docs/HYPOTHESIS_H3D.md`)
   - **Hypothesis:** H3a with the **test-cost weight halved** (a CT then costs about 6 accuracy points of
     reward instead of 13) is more accurate than H3a. Supported if the CI is above 0.

@@ -120,7 +120,8 @@ def ldtl():
     s.save("ldtl_arch")
 
 
-def ours():
+def ours(simple=False, name="ours_arch"):
+    """simple=True: no CLM HA and no defer arrow (slide 20 comes before H4 and deferral)."""
     s = S(1110, 440)
     # left: LA-CDM
     s.text(250, 22, "LA-CDM (reproduced)", size=19, bold=True, color=MUTED)
@@ -133,21 +134,29 @@ def ours():
     s.arrow([(250, 270), (250, 340)])
     # right: ours
     s.text(800, 22, "Ours (decoupled)", size=19, bold=True, color=BLUE)
-    s.box(560, 60, 230, 120, "HA adapter", fill=ORANGE, color="white", bold=True, size=20,
-          sub="own SFT · FROZEN")
-    s.box(820, 60, 230, 120, "CLM HA (H4)", fill="white", stroke=ORANGE, color=ORANGE, bold=True, size=19,
-          sub="frozen LLM + 2 heads")
-    s.text(805, 120, "or", size=15, color=MUTED)
-    s.box(620, 220, 360, 70, "New DA adapter · GRPO", fill=BLUE, color="white", bold=True, size=18)
-    s.arrow([(675, 180), (720, 220)])
-    s.arrow([(935, 180), (880, 220)])
-    s.box(580, 340, 200, 60, "DA's diagnosis", fill=DARK, color="white", bold=True)
-    s.box(820, 340, 220, 60, "HA's hypothesis", fill="white", stroke=ORANGE, color=ORANGE, bold=True)
-    s.arrow([(720, 290), (690, 340)])
-    s.arrow([(1050, 120), (1080, 120), (1080, 370), (1042, 370)], color=ORANGE, dash=True, w=2.5,
-            label="defer", lpos=(1080, 250), lsize=15)
+    if simple:
+        s.box(630, 60, 340, 120, "HA adapter", fill=ORANGE, color="white", bold=True, size=20,
+              sub="trained on its own (SFT) · then FROZEN")
+        s.box(630, 220, 340, 70, "New DA adapter · GRPO", fill=BLUE, color="white", bold=True, size=18)
+        s.arrow([(800, 180), (800, 220)])
+        s.box(700, 340, 200, 60, "DA's diagnosis", fill=DARK, color="white", bold=True)
+        s.arrow([(800, 290), (800, 340)])
+    else:
+        s.box(560, 60, 230, 120, "HA adapter", fill=ORANGE, color="white", bold=True, size=20,
+              sub="own SFT · FROZEN")
+        s.box(820, 60, 230, 120, "CLM HA (H4)", fill="white", stroke=ORANGE, color=ORANGE, bold=True, size=19,
+              sub="frozen LLM + 2 heads")
+        s.text(805, 120, "or", size=15, color=MUTED)
+        s.box(620, 220, 360, 70, "New DA adapter · GRPO", fill=BLUE, color="white", bold=True, size=18)
+        s.arrow([(675, 180), (720, 220)])
+        s.arrow([(935, 180), (880, 220)])
+        s.box(580, 340, 200, 60, "DA's diagnosis", fill=DARK, color="white", bold=True)
+        s.box(820, 340, 220, 60, "HA's hypothesis", fill="white", stroke=ORANGE, color=ORANGE, bold=True)
+        s.arrow([(720, 290), (690, 340)])
+        s.arrow([(1050, 120), (1080, 120), (1080, 370), (1042, 370)], color=ORANGE, dash=True, w=2.5,
+                label="defer", lpos=(1080, 250), lsize=15)
     s.text(800, 425, "two adapters on one Llama-3-8B · HA never updated while the DA trains", size=14, color=MUTED)
-    s.save("ours_arch")
+    s.save(name)
 
 
 def sft_views():
@@ -212,5 +221,5 @@ def clm():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    clinician_loop(); lacdm_arch(); cycle(); ldtl(); ours(); sft_views(); grpo(); clm()
+    clinician_loop(); lacdm_arch(); cycle(); ldtl(); ours(); ours(True, "ours_arch_simple"); sft_views(); grpo(); clm()
     print(sorted(p.name for p in OUT.glob("*.svg")))

@@ -249,7 +249,7 @@ Reproduce LA-CDM · locate the bottleneck · decouple the agents
 <div class="h">Pre-registered</div><div class="b">every hypothesis, comparison and decision rule written <b>before</b> results</div>
 :::
 ::: {.card}
-<div class="h">Validation picks</div><div class="b">checkpoints chosen on validation, test run once</div>
+<div class="h">Validation picks</div><div class="b">checkpoints chosen on validation (each patient run 4×, sampled at temperature 0.9); test run once, near-deterministic</div>
 :::
 ::: {.card .o}
 <div class="h">Paired statistics</div><div class="b">same 240 patients for every system</div>
@@ -285,39 +285,32 @@ Group-relative RL rewards *any* difference within a group — including how quic
 ~1:00. Weeks 6–7. Per-episode logs showed two interacting problems. The second is a nice illustration of GRPO: advantages are relative within the group, so when every rollout fails, a tiny cost difference becomes a full-strength signal.
 :::
 
-## The reproduction matches the paper
-
-![](figs/repro.png){width="72%" fig-align="center"}
-
-::: {.takeaway}
-85.4% accuracy (84.3% per-class) at **$1,259** — the paper's 81.3% and $1,296 lie inside our 95% intervals.
-:::
-
-::: notes
-~0:50. Step 600 of the full-pass run. LA-CDM reports mean per-class accuracy, so compare 84.3 with 81.3. Zero-shot Llama scored 8.8%, almost entirely format failures. This is the baseline for everything that follows.
-:::
-
 ## How we judge a difference {.center}
 
 :::: {.columns}
-::: {.column width="25%"}
+::: {.column width="20%"}
 ::: {.stat}
-<div class="num" style="font-size:1.3em">McNemar</div><div class="lbl">exact test on the patients two systems disagree on</div>
+<div class="num" style="font-size:1.1em">Wilson</div><div class="lbl">95% CI of <b>one</b> system's accuracy</div>
 :::
 :::
-::: {.column width="25%"}
+::: {.column width="20%"}
 ::: {.stat}
-<div class="num" style="font-size:1.3em">Bootstrap</div><div class="lbl">paired 95% CI of the accuracy difference (2,000 resamples)</div>
+<div class="num" style="font-size:1.1em">McNemar</div><div class="lbl">exact test on the patients two systems disagree on</div>
 :::
 :::
-::: {.column width="25%"}
+::: {.column width="20%"}
 ::: {.stat}
-<div class="num" style="font-size:1.3em">Permutation</div><div class="lbl">paired test for cost and test counts</div>
+<div class="num" style="font-size:1.1em">Bootstrap</div><div class="lbl">paired 95% CI of the accuracy difference (2,000 resamples)</div>
 :::
 :::
-::: {.column width="25%"}
+::: {.column width="20%"}
+::: {.stat}
+<div class="num" style="font-size:1.1em">Permutation</div><div class="lbl">paired test for cost and test counts</div>
+:::
+:::
+::: {.column width="20%"}
 ::: {.stat .hl}
-<div class="num" style="font-size:1.3em">Holm</div><div class="lbl">correction within each family of comparisons</div>
+<div class="num" style="font-size:1.1em">Holm</div><div class="lbl">correction within each family of comparisons</div>
 :::
 :::
 ::::
@@ -329,7 +322,53 @@ With 240 patients a paired difference needs to be roughly **± 4–7 points** to
 :::
 
 ::: notes
-~0:40. Brief. Wilson intervals for single accuracies. All details in methods.qmd, slide 17.
+~0:45. Brief. Wilson gives the 95% interval around a single accuracy (used on the next slide and in the bar charts); it behaves better than the plain ±1.96·SE interval near 0% or 100%. Everything else is paired, because every system is tested on the same 240 patients: McNemar for accuracy, bootstrap for the size of a difference, permutation for cost and test counts, Holm when several comparisons are made at once. Details in methods.qmd, slides 16 and 17.
+:::
+
+## The reproduction matches the paper
+
+![](figs/repro.png){width="72%" fig-align="center"}
+
+::: {.takeaway}
+85.4% accuracy (84.3% per-class) at **$1,259** — the paper's 81.3% and $1,296 lie inside our 95% intervals.
+:::
+
+::: notes
+~0:50. Step 600 of the full-pass run (why step 600: next slide). The intervals around a single accuracy are Wilson intervals (methods.qmd, slide 17). LA-CDM reports mean per-class accuracy, so compare 84.3 with 81.3. Zero-shot Llama scored 8.8%, almost entirely format failures. This is the baseline for everything that follows.
+:::
+
+## Training the baseline: what the curves showed
+
+![](figs/baseline_training.png){width="96%" fig-align="center"}
+
+[Validation = 240 patients × 4 sampled runs (temperature 0.9), so it sits ~13 pts below test (72.3% vs 85.4% at step 600): used only to rank checkpoints.]{.small .muted}
+
+::: {.cards .three}
+::: {.card}
+<div class="h">Plateau → step 600</div><div class="b">validation peaks at 72.3% (step 600), then drifts down; chosen on validation</div>
+:::
+::: {.card .o}
+<div class="h">Drift to no tests</div><div class="b">tests per case 1.68 → 0.05; steps 1,800+ order <b>none</b> (67–71% from history alone)</div>
+:::
+::: {.card}
+<div class="h">Confidence never improved</div><div class="b">the HA grew overconfident: test AUROC 0.78 → 0.75 → <b>0.50</b> (next slide)</div>
+:::
+:::
+
+::: notes
+~1:00. Validation: 240 patients × 4 sampled rollouts at temperature 0.9, so it runs about 13 points below test (72.3% vs 85.4% at step 600); use it only to compare checkpoints. Accuracy rose fast to about 65% by step 200, peaked at step 600, and never improved after. Undiagnosed fell from 96% to under 10%. Cost fell from about $1,400 to near $0: once the four rollouts for a patient agree on the diagnosis, test cost is the only difference in reward, so GRPO keeps pushing toward fewer tests. The HA's confidence got worse at separating right from wrong answers; our guess is that the DA's and HA's updates interfere in the shared adapter. These three problems drive the rest of the talk: H1 asks whether the tests matter at all, H2 and H3 give the HA its own frozen adapter.
+:::
+
+## The shared HA grew overconfident
+
+![](figs/confidence_curve.png){width="100%" fig-align="center"}
+
+::: {.takeaway}
+Accuracy stays at ~67%, but mean confidence climbs **67% → 96%**: ECE **6% → 28%**, and confidence stops telling right from wrong (AUROC **0.70 → 0.57**).
+:::
+
+::: notes
+~0:50. Same baseline run, every HA hypothesis at every validation step (about 1,000–2,500 per step). Left: the HA's accuracy barely moves, while its stated confidence keeps rising; the shaded gap is overconfidence. Middle: calibration error jumps right around step 600 (7% to 14%) and reaches about 30% by step 1,800. Right: AUROC, the chance that a right answer gets higher confidence than a wrong one, falls from about 0.72 to 0.54–0.59, close to a coin flip. A likely reason: the HA shares one adapter with the DA, so the DA's GRPO updates also move the HA's confidence. This is what made us want an HA that the DA cannot change.
 :::
 
 ## H1 · Does the DA's choice of tests matter?
@@ -344,16 +383,16 @@ Rejected: the DA **searches well**. But even with every test the HA reaches only
 ~1:00. Motivated by LDTL's random planner. Hypothesis: random tests of the same number would be within 5 points. We kept the baseline HA and swapped only the tests. DA's tests: 87.1%; random: 64.6%, a 22.5-point gap. All tests: 86.2% at 3.2× the cost. So search is fine; the HA caps the system.
 :::
 
-## Our architecture vs LA-CDM
+## So: give the HA its own adapter
 
-![](figs/ours_arch.svg){width="92%" fig-align="center"}
+![](figs/ours_arch_simple.svg){width="88%" fig-align="center"}
 
 ::: {.takeaway .blue-bar}
-Give the HA **its own adapter**, train it on its own, **freeze it**, then train a fresh DA against it.
+The HA is the ceiling (H1) and its confidence degraded in the shared adapter (slide 19) → borrowing LDTL's idea [@shen2026ldtl], train the HA **on its own** and **freeze it** (H2), then train a **fresh DA** against it (H3).
 :::
 
 ::: notes
-~1:10. Left, LA-CDM: one shared adapter, trained jointly, DA makes the call. Right, ours: two adapters on the same Llama. The HA is fine-tuned separately and frozen; a new DA adapter is trained with GRPO against it. The HA can also be a contrastive model (H4). And with "defer", the HA's final hypothesis is the diagnosis.
+~1:00. Two problems so far: H1 says the diagnosis, not the search, limits accuracy; the training curves showed the shared HA's confidence getting worse, plausibly because the DA's and HA's updates interfere in one adapter. Our answer: separate them, an idea we took from LDTL (slide 11), which freezes a diagnoser trained on its own and trains the test planner separately. Unlike LDTL, we keep LA-CDM's RL-trained DA with real test costs, and our HA is trained on partial records too, not only complete ones. Left, LA-CDM: one shared adapter trained jointly, the DA makes the call. Right, ours: two adapters on the same Llama-3-8B. The HA is fine-tuned on its own and then frozen, so nothing the DA learns can change it; a new DA adapter is trained with GRPO against it. H2 tests the HA alone; H3 tests the DA trained against it.
 :::
 
 ## H2 · Training the HA on its own
@@ -382,7 +421,7 @@ Score every HA the same way: read its probability for each disease name after **
 
 ## H3 · Retrain the DA against the frozen HA
 
-![](figs/grpo.svg){width="80%" fig-align="center"}
+![](figs/grpo.svg){width="72%" fig-align="center"}
 
 :::: {.columns}
 ::: {.column width="50%"}
@@ -397,8 +436,12 @@ Score every HA the same way: read its probability for each disease name after **
 :::
 ::::
 
+::: {.takeaway .blue-bar}
+**Why H3b?** Right/wrong is all-or-nothing: a test that moves the HA toward the truth earns nothing unless the answer flips. A calibrated, frozen HA can **score that progress** (cf. LDTL's information gain).
+:::
+
 ::: notes
-~1:00. GRPO: one patient, four rollouts, each scored; the advantage is reward minus the group mean, so only differences within the group teach. The HA is loaded as a second adapter and never updated. H3a keeps the original reward; H3b adds credit for moving the HA towards the truth.
+~1:15. GRPO: one patient, four rollouts, each scored; the advantage is reward minus the group mean, so only differences within the group teach. The HA is loaded as a second adapter and never updated, so its confidence stays honest: over H3a's training its ECE stays at 5–7% and its AUROC at 0.82–0.86 (compare slide 19). H3a keeps the original reward: the cleanest test of a better, frozen HA. H3b asks whether the HA can also be a better teacher. With right/wrong only, a test that raises the HA's probability of the true disease from 0.5 to 0.8 earns nothing if the answer was already right, and when all four rollouts are right the group gives no signal at all. H2 also showed that with a good HA the DA's tests beat random ones by only 8 points, so the DA needs a sharper signal for which tests help. The frozen HA's probability of the true disease gives graded credit, close to LDTL's information gain. This was not possible with the baseline: its shared-adapter HA's confidence stopped separating right from wrong during training (AUROC 0.78 untrained, 0.75 at step 600, about 0.50 after), which is part of why we froze a separately trained HA (ECE 4.5%) in the first place. Because the start-of-episode belief is the same for all four rollouts, rewarding the final belief is the same as rewarding the gain.
 :::
 
 ## H3 · Same accuracy, 19% cheaper
@@ -406,115 +449,23 @@ Score every HA the same way: read its probability for each disease name after **
 ![](figs/acc_cost.png){width="74%" fig-align="center"}
 
 ::: {.takeaway}
-H3a: 85.8% vs 85.4% (n.s.) at **$1,025 vs $1,259**. H3b: **−10.8 pts** — the belief reward is gamed.
+H3a: 85.8% vs 85.4% (n.s.) at **$1,025 vs $1,259**. H3b: **−10.8 pts**, but half the cost — why? Next slide.
 :::
 
 ::: notes
-~1:00. Each dot is a system on the 240 test patients. H3a matches the baseline's accuracy but is $234 cheaper per case, Holm p = 0.003. H3b is significantly worse. Gray dots are the other variants we'll meet.
+~1:00. Each dot is a system on the 240 test patients. H3a matches the baseline's accuracy but is $234 cheaper per case, Holm p = 0.003. H3b is significantly worse (−10.8, Holm p = 0.004) yet spends only $536 per case.
 :::
 
-## Where the savings and the damage come from
+## H3b · Why the belief reward backfired
 
-![](figs/testmix.png){width="62%" fig-align="center"}
+![](figs/testmix.png){width="54%" fig-align="center"}
 
 ::: {.takeaway .blue-bar}
-H3a keeps **CT** and drops ultrasound. H3b and H3d (later) **abandon CT** for cheap panels.
+Reward = correct + format − cost **+ the HA's probability of the true disease**. A CT ($1,306) rarely raises that probability by more than its cost (0.128); cheap labs nudge it for almost nothing → H3b **drops CT (67% → 2%)** for cheap panels, and even the HA falls (89% → 78%).
 :::
 
 ::: notes
-~1:00. Share of test patients receiving each test. H3a: CT 67%, ultrasound falls from 20% to 4%, blood panels rise. H3b: CT 2%. The belief reward pays for every small nudge in the HA's probability, so several cheap labs beat one decisive CT. Keep the H3d column in mind for slide 31.
-:::
-
-## H4 · A contrastive HA that can keep learning
-
-![](figs/clm_arch.svg){width="92%" fig-align="center"}
-
-::: {.takeaway}
-Only two small heads (≈ 7M params each) train → they can update **online** while the DA trains.
-:::
-
-::: notes
-~1:00. Following Contrastive Language Models: a frozen LLM embeds the HA prompt and each "Final diagnosis: X". Two heads map both into a 512-d space; cosine similarity times a learned temperature, softmax over four diseases. Trained with InfoNCE. Joint arm: one AdamW step per DA step on that step's records plus 32 replayed rows. Frozen arm: heads fixed.
-:::
-
-## H4 · Results {.center}
-
-::: {.stats}
-::: {.stat}
-<div class="num">89.2%</div><div class="lbl"><b>H4a</b> CLM HA alone vs 88.8% for the fine-tuned HA → <b>non-inferior</b> (margin −3)</div>
-:::
-::: {.stat}
-<div class="num">82.9%</div><div class="lbl"><b>H4b</b> baseline DA + CLM HA (−2.5 vs baseline, n.s.)</div>
-:::
-::: {.stat .hl}
-<div class="num">84.2 vs 82.1</div><div class="lbl"><b>H4c</b> heads learn online vs frozen: +2.1 [−2.5, +6.7], p = 0.47 → <b>not supported</b></div>
-:::
-:::
-
-<br>
-
-::: {.takeaway .blue-bar}
-The CLM's accuracy is mostly **inherited** from the fine-tuned adapter (plain Llama: 85.4%). Online loss ≈ 0.05 — little left to learn.
-:::
-
-::: notes
-~0:50. H4a non-inferior. But it agreed with the fine-tuned HA on 235 of 240 patients because it reads that adapter's representation. H4c: no detectable gain from learning together. Ensembles of 10 heads improved calibration but did not flag errors better than plain confidence (AUROC 0.936 vs 0.933).
-:::
-
-## Who should make the final call?
-
-![](figs/defer.png){width="72%" fig-align="center"}
-
-::: {.takeaway}
-In **all 7 systems** the HA's final hypothesis ≥ the DA's own diagnosis. The DA overrides a correct HA more than it corrects a wrong one.
-:::
-
-::: notes
-~1:00. Blue: DA's diagnosis. Orange: same episode, but the HA's final hypothesis is taken as the answer ("defer"). Ahead in all seven, +1.7 to +6.7, never behind. In brackets: patients won/lost by deferring. Pre-registered rule significant for one system (H4c frozen, Holm p = 0.003).
-:::
-
-## Why? Hide the HA from the DA
-
-![](figs/hidden.png){width="72%" fig-align="center"}
-
-::: {.takeaway .blue-bar}
-The DA still **chooses good tests** without the HA — it needs the HA to **name the disease**.
-:::
-
-::: notes
-~1:00. We compute the HA from the DA's tests but never show it. The baseline DA collapses to 59.2% with a quarter undiagnosed; H3a's DA to 73.3%. Yet the HA's answer from those same tests stays at 89.6% / 87.5%. Caveat: these DAs were trained with an HA, so this measures reliance.
-:::
-
-## Best system: H3a + defer
-
-![](figs/acc_cost_defer.png){width="64%" fig-align="center"}
-
-::: {.stats}
-::: {.stat .hl}
-<div class="num">88.3%</div><div class="lbl">vs 85.4% baseline · +2.9 [−1.7, +7.5], p = 0.30</div>
-:::
-::: {.stat}
-<div class="num">−19%</div><div class="lbl">cost: $1,025 vs $1,259</div>
-:::
-::: {.stat}
-<div class="num">83.8%</div><div class="lbl">H3c: DA <i>trained</i> to defer — significantly worse (−4.6)</div>
-:::
-:::
-
-::: notes
-~1:00. Fixed before testing: H3a's DA picks the tests, the frozen HA names the disease. Leaning better, not significant with 240 patients, and 19% cheaper. Building deferral into training (H3c) hurt: a DA whose own diagnosis doesn't count seems to learn a worse search.
-:::
-
-## Training longer learns to skip tests
-
-![](figs/drift.png){width="82%" fig-align="center"}
-
-::: {.takeaway}
-1 CT costs ≈ **13 accuracy points** of reward. The frozen HA is ~78% from history alone, ~88% with tests → **skipping tests is reward-optimal**.
-:::
-
-::: notes
-~1:10. Both H4c arms extended to 1,900 steps. After ~1,100 steps tests per patient drop to near zero while validation accuracy rises. The frozen arm's best validation step ordered zero tests on test: 78.8% at $0, yet earns more reward than H3a. Guarding with ≥ 0.5 tests was gamed with cheap labs (77.5% at $223). A better HA made tests less valuable to a cost-sensitive DA.
+~1:15. Share of test patients receiving each test. H3a keeps CT at 67% and drops ultrasound (20% to 4%). H3b: CT 2%, blood count 74%, radiograph 33%, electrolytes and urinalysis up. The frozen HA is often fairly sure after the history alone, so one CT's gain in the true disease's probability is usually below its reward cost, while several cheap labs each add a little. The DA optimised the proxy (HA belief) instead of the goal (a right diagnosis): specification gaming. It is a search failure, not the DA ignoring the HA: the HA's own answer from H3b's tests falls from 89.2% to 78.3%. LDTL uses the same signal as a supervised target, which cannot be gamed this way.
 :::
 
 ## H3d · Halve the cost weight → more CT? No. {.center}
@@ -534,11 +485,116 @@ The DA still **chooses good tests** without the HA — it needs the HA to **name
 <br>
 
 ::: {.takeaway .blue-bar}
-A cheaper CT should be *more* attractive. GRPO with 1 patient × 4 rollouts seems to **lock into whichever strategy it finds early** → path dependence.
+A cheaper CT should be *more* attractive. Its cheap tests starve the HA too (**76.7%** vs 88.3% from H3a's). GRPO with 1 patient × 4 rollouts seems to **lock into whichever strategy it finds early** → path dependence.
 :::
 
 ::: notes
-~1:00. Pre-registered prediction: more accuracy. The opposite: no CT at all, the same cheap-panel strategy as H3b. So "the cost weight makes tests not worth it" is incomplete. An expensive test that pays off only sometimes is rarely reinforced in small groups. Single runs, so we cannot separate the reward change from run-to-run variation.
+~1:00. Motivation: H3b dropped CT, and the baseline drifted away from tests (slide 18). Under the reward a CT costs 0.128, about 13 accuracy points of reward, so maybe CT simply looks too expensive: halve every test's cost and the DA should order more CT. Pre-registered prediction: more accuracy than H3a. The opposite: no CT at all, the same cheap-panel strategy as H3b; the HA's answer from these tests is only 76.7%. So "the cost weight makes tests not worth it" is incomplete. An expensive test that pays off only sometimes is rarely reinforced in small groups. Single runs, so we cannot separate the reward change from run-to-run variation.
+:::
+
+## H4 · A different kind of HA: contrastive language models
+
+:::: {.columns}
+::: {.column width="50%"}
+::: {.card}
+<div class="h">What is a CLM? [@kwok2026clm]</div>
+<div class="b">Our HA so far <b>writes</b> its answer word by word: “Hypothesis: appendicitis”.<br><br>A contrastive model instead <b>compares</b>: it embeds the patient record and each of the 4 disease names, and picks the closest — like CLIP, but text to text.</div>
+:::
+:::
+::: {.column width="50%"}
+::: {.card .o}
+<div class="h">Why try one?</div>
+<div class="b">1 · The frozen HA (H3) never adapts to the records the DA produces<br><br>2 · Training an 8B HA alongside the DA is what hurt LA-CDM (slide 19)<br><br>3 · A CLM trains only <b>two tiny heads</b> on a frozen LLM → it can keep learning <b>cheaply</b>, without touching the DA</div>
+:::
+:::
+::::
+
+::: {.takeaway .blue-bar}
+Question for H4: can an HA that **keeps learning** while the DA trains do better than a frozen one?
+:::
+
+::: notes
+~1:00. So far every HA is generative: it writes "Hypothesis: X" and we parse it, or read the probability of each disease name. Contrastive language models (Kwok et al., 2026) take the CLIP idea to text: a frozen LLM embeds the situation and each possible answer, and small trained heads map both into one space where the right pairs are close. For us the "answers" are the four disease names. Why try it: H3's frozen HA cannot adapt as the DA's behaviour changes; LA-CDM adapted its HA by training the whole shared adapter, and slide 19 showed the side effects. Here the 8-billion-parameter model never changes, only two small heads do, so the HA can keep learning at almost no cost and without interfering with the DA. Its confidence also comes straight from a softmax over the four diseases. Next slide: how it is built.
+:::
+
+## H4 · How the contrastive HA is built
+
+![](figs/clm_arch.svg){width="92%" fig-align="center"}
+
+::: {.takeaway}
+Only two small heads (≈ 7M params each) train → they can update **online** while the DA trains.
+:::
+
+::: notes
+~1:00. Following Contrastive Language Models (previous slide): a frozen LLM embeds the HA prompt and each "Final diagnosis: X". Two heads map both into a 512-d space; cosine similarity times a learned temperature, softmax over four diseases. Trained with InfoNCE. Joint arm: one AdamW step per DA step on that step's records plus 32 replayed rows. Frozen arm: heads fixed.
+:::
+
+## H4 · Results
+
+![](figs/h4.png){width="100%" fig-align="center"}
+
+::: {.takeaway .blue-bar}
+**H4a** non-inferior, but accuracy mostly **inherited** from the fine-tuned adapter (plain Llama: 85.4%). **H4c** not supported: learning online ≈ frozen. The real gain: its **confidence** tells right from wrong (AUROC 0.915 vs 0.750).
+:::
+
+::: notes
+~1:00. Left, the HA alone on the same records (the baseline DA's tests): the CLM HA scores 89.2%, within the pre-registered 3-point margin of the fine-tuned HA (88.8%), so H4a is non-inferior; on plain Llama the same heads reach only 85.4%. Right, whole systems with 95% intervals: the baseline DA paired with the CLM HA (H4b) scores 82.9%, 2.5 below the baseline, not significant. H4c trains a new DA against the CLM HA with its heads either frozen or learning online: 82.1% vs 84.2%, +2.1 [−2.5, +6.7], p = 0.47, so learning together did not detectably help; the online loss was already about 0.05, so there was little left to learn. All the intervals overlap. Third panel, the one clear win: on the test set the CLM HA's confidence separates its right answers from its wrong ones far better than the baseline HA's (AUROC 0.915 vs 0.750), the opposite of the overconfidence on slide 19. Its calibration is similar to the fine-tuned HA's (ECE 6.3% vs 4.6%). H4a non-inferior. But it agreed with the fine-tuned HA on 235 of 240 patients because it reads that adapter's representation. H4c: no detectable gain from learning together. Ensembles of 10 heads improved calibration but did not flag errors better than plain confidence (AUROC 0.936 vs 0.933).
+:::
+
+## H4c, trained longer: accuracy rises while the tests vanish
+
+![](figs/drift.png){width="82%" fig-align="center"}
+
+::: {.takeaway}
+Our HA is ~78% right from the history alone, and one CT costs ≈ **13 accuracy points** of reward → **skipping tests becomes reward-optimal**, and accuracy-based checkpoint choice would pick the no-test model.
+:::
+
+::: notes
+~1:10. We extended both H4c arms from 700 to 1,900 steps to see whether more training helps. The chart is the joint arm; the frozen arm behaved the same way. After about 1,150 steps tests per patient collapse to near zero, yet validation accuracy keeps rising, to about 75%. Contrast slide 18: there the baseline's accuracy fell as tests dropped; here a checkpoint chosen on accuracy alone would be a model that orders nothing. On test, the frozen arm's best validation step ordered zero tests: 78.8% at $0, and under our reward that earns more than H3a. A guard requiring at least 0.5 tests per patient was gamed with cheap labs (joint arm, step 1,000: 77.5% at $223). The lesson: a better HA makes tests less valuable to a cost-sensitive DA, and halving the cost weight (H3d, slide 27) did not fix it. This is Takeaway 4: watch behaviour, not just accuracy.
+:::
+
+## Who should make the final call?
+
+![](figs/defer.png){width="72%" fig-align="center"}
+
+::: {.takeaway}
+In **all 7 systems** the HA's final hypothesis ≥ the DA's own diagnosis. The DA overrides a correct HA more than it corrects a wrong one.
+:::
+
+::: notes
+~1:00. Blue: DA's diagnosis. Orange: same episode, but the HA's final hypothesis is taken as the answer ("defer"). Ahead in all seven, +1.7 to +6.7, never behind. In brackets: patients won/lost by deferring. Pre-registered rule significant for one system (H4c frozen, Holm p = 0.003).
+:::
+
+## Why? Hide the HA from the DA
+
+![](figs/hidden.png){width="72%" fig-align="center"}
+
+::: {.takeaway .blue-bar}
+Hide the HA and the DA can't **name the disease**, though its tests stay good. A DA **trained without** an HA (A7) is no better: **70.4%**, −15.4 vs H3a — the HA helps the DA **learn**.
+:::
+
+::: notes
+~1:15. We compute the HA from the DA's tests but never show it. The baseline DA collapses to 59.2% with a quarter undiagnosed; H3a's DA to 73.3%. Yet the HA's answer from those same tests stays at 89.6% / 87.5%. But those DAs were trained with an HA, so this measures reliance. So we trained a new DA for 700 steps that never sees a hypothesis (A7; the HA is computed silently). It reaches only 70.4% on test, 15.4 points below H3a (p < 0.001, pre-registered), at the same cost, with more tests (2.13 vs 1.27). Its tests are also somewhat less useful: the silent HA reaches 83.3% from them vs 88.3% from H3a's (−5.0, significant). The hypotheses matter during training, not only at diagnosis. Single run.
+:::
+
+## Best trade-off: H3a + defer
+
+![](figs/acc_cost_defer.png){width="64%" fig-align="center"}
+
+::: {.stats}
+::: {.stat .hl}
+<div class="num">88.3%</div><div class="lbl">vs 85.4% baseline · +2.9 [−1.7, +7.5], p = 0.30</div>
+:::
+::: {.stat}
+<div class="num">−19%</div><div class="lbl">cost: $1,025 vs $1,259</div>
+:::
+::: {.stat}
+<div class="num">83.8%</div><div class="lbl">H3c: DA <i>trained</i> to defer — significantly worse (−4.6)</div>
+:::
+:::
+
+::: notes
+~1:00. Fixed before testing: H3a's DA picks the tests, the frozen HA names the disease. Leaning better, not significant with 240 patients, and 19% cheaper. Why 'trade-off' and not 'best': other systems with defer reach similar accuracy (baseline DA + our HA 89.2%, H4b and H4c frozen 88.8%), but all cost $1,190-1,435; none of these differences is significant. H3a + defer matches them at the lowest cost, and held up externally (92.1% vs 86.8%, $298 cheaper). Building deferral into training (H3c) hurt: a DA whose own diagnosis doesn't count seems to learn a worse search.
 :::
 
 ## External validation · 152 published case reports
@@ -566,6 +622,7 @@ H3a's saving **replicates** (−$298, p < 0.001). The jointly trained CLM system
 <tr><td><b>H4a</b> contrastive HA non-inferior</td><td>89.2 vs 88.8</td><td><span class="pill yes">supported</span></td></tr>
 <tr><td><b>H4c</b> online-learning HA helps</td><td>+2.1 n.s.</td><td><span class="pill no">not supported</span></td></tr>
 <tr><td><b>A1</b> defer beats the DA</td><td>ahead 7/7, significant 1/7</td><td><span class="pill mid">consistent, weak</span></td></tr>
+<tr><td><b>A7</b> the HA helps the DA learn</td><td>solo DA −15.4 vs H3a</td><td><span class="pill yes">supported</span></td></tr>
 </table>
 
 ::: notes
@@ -599,19 +656,19 @@ H3a's saving **replicates** (−$298, p < 0.001). The jointly trained CLM system
 ::: {.column width="50%"}
 ::: {.card .o}
 <div class="h">Limitations</div>
-<div class="b">• one training run per configuration (runs differ by up to 11 val. pts)<br>• 240 test patients; 25 diverticulitis<br>• different backbone from LA-CDM<br>• one hospital system; small, easier external set</div>
+<div class="b">• one training run per configuration (runs differ by up to 11 val. pts)<br>• 240 test patients; 25 diverticulitis<br>• different backbone from LA-CDM<br>• one hospital system; small, easier external set<br>• the DA's test strategy varies from run to run (H3b, H3d)</div>
 :::
 :::
 ::: {.column width="50%"}
 ::: {.card}
 <div class="h">Next</div>
-<div class="b">• several seeds per configuration<br>• exploration bonus for expensive, informative tests<br>• select checkpoints on behaviour + accuracy<br>• A7: a DA trained with no HA at all (running)</div>
+<div class="b">• several seeds per configuration<br>• exploration bonus for expensive, informative tests<br>• select checkpoints on behaviour + accuracy<br>• the HA helps the DA learn (A7) → give the DA richer HA signals, e.g. its full probabilities</div>
 :::
 :::
 ::::
 
 ::: notes
-~0:50. Honest about noise. The A7 ablation is training now and will answer whether the HA helps the DA learn, or only diagnose.
+~0:50. Honest about noise: one run per configuration, and the same recipe can settle on a CT strategy or a cheap-panel strategy. Next steps follow from the results: seeds; a reward or exploration bonus so expensive informative tests get tried; checkpoint choice that looks at behaviour (tests, CT rate), not only accuracy. A7 showed the HA's hypotheses help the DA learn (a DA trained alone is 15 points worse), so the HA's signal is worth enriching, for example by showing the DA the HA's full probabilities rather than only its top guess.
 :::
 
 ## Thank you {.uf-section .center background-color="#0021A5"}

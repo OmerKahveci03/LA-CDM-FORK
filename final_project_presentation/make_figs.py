@@ -193,18 +193,21 @@ def h2():
 
 # 8. Accuracy vs cost, all systems --------------------------------------------------------------------------
 SYS = {  # name: (DA acc, cost, defer acc)
-    "Baseline": (85.4, 1259, 87.1), "Baseline DA\n+ sep. HA": (85.4, 1285, 89.2), "H3a": (85.8, 1025, 88.3),
+    "Baseline": (85.4, 1259, 87.1), "Baseline DA\n+ our HA": (85.4, 1285, 89.2), "H3a": (85.8, 1025, 88.3),
     "H3b": (74.6, 536, 78.3), "H3c": (83.8, 1035, None), "H3d": (75.4, 467, None), "H4b": (82.9, 1235, 88.8),
     "H4c joint": (84.2, 1189, 87.5), "H4c frozen": (82.1, 1434, 88.8),
 }
 
 
-def acc_cost(defer=False, name="acc_cost"):
+def acc_cost(defer=False, name="acc_cost", only=None):
+    """only: names to plot (default all), so a slide shows only systems introduced so far."""
     fig, ax = plt.subplots(figsize=(8.4, 4.6))
     clean(ax, "both")
-    off = {"Baseline": (12, -12), "Baseline DA\n+ sep. HA": (16, 22), "H3a": (-14, 4), "H3b": (12, -4), "H3c": (-12, -8),
+    off = {"Baseline": (12, -12), "Baseline DA\n+ our HA": (16, 22), "H3a": (-14, 4), "H3b": (12, -4), "H3c": (-12, -8),
            "H3d": (-12, 0), "H4b": (-12, -8), "H4c joint": (-12, 6), "H4c frozen": (12, -6)}
     for n, (a, c, d) in SYS.items():
+        if only is not None and n not in only:
+            continue
         col = ORANGE if n == "H3a" else BLUE if n == "Baseline" else GRAY
         ax.scatter(c, a, s=140 if col != GRAY else 90, color=col, zorder=3, edgecolor="white", linewidth=1.5)
         if defer and d is not None:
@@ -231,11 +234,12 @@ def acc_cost(defer=False, name="acc_cost"):
 
 
 # 9. Test mix heat map -------------------------------------------------------------------------------------
-def testmix():
+def testmix(ncols=4, name="testmix"):
+    """ncols=3 drops the H3d column (slide 24 comes before H3d is introduced)."""
     tests = ["CT", "Ultrasound", "Radiograph", "Blood count", "Liver panel", "Basic metabolic"]
-    cols = ["Baseline DA\n+ sep. HA", "H3a", "H3b\n(belief reward)", "H3d\n(cost × 0.5)"]
+    cols = ["Baseline DA\n+ our HA", "H3a", "H3b\n(belief reward)", "H3d\n(cost × 0.5)"][:ncols]
     m = np.array([[68.3, 66.7, 1.7, 0.0], [20.0, 3.8, 12.1, 0.8], [5.0, 2.1, 33.3, 36.7],
-                  [8.3, 30.8, 74.2, 95.8], [15.0, 7.9, 18.3, 18.8], [0.8, 13.8, 6.7, 48.8]])
+                  [8.3, 30.8, 74.2, 95.8], [15.0, 7.9, 18.3, 18.8], [0.8, 13.8, 6.7, 48.8]])[:, :ncols]
     from matplotlib.colors import LinearSegmentedColormap
     cmap = LinearSegmentedColormap.from_list("ufb", ["#F4F6FC", "#9FB0E6", BLUE, DARK])
     fig, ax = plt.subplots(figsize=(7.4, 4.2))
@@ -245,22 +249,22 @@ def testmix():
             v = m[i, j]
             ax.text(j, i, f"{v:.0f}%" if v >= 1 or v == 0 else f"{v:.1f}%", ha="center", va="center", fontsize=12,
                     color="white" if v > 45 else INK, fontweight="bold" if i == 0 else "normal")
-    ax.set_xticks(range(4), cols, fontsize=11)
+    ax.set_xticks(range(ncols), cols, fontsize=11)
     ax.set_yticks(range(len(tests)), tests, fontsize=12)
     ax.xaxis.tick_top()
     for s in ax.spines.values():
         s.set_visible(False)
-    ax.set_xticks(np.arange(-.5, 4, 1), minor=True)
+    ax.set_xticks(np.arange(-.5, ncols, 1), minor=True)
     ax.set_yticks(np.arange(-.5, 6, 1), minor=True)
     ax.grid(which="minor", color="white", lw=2)
     ax.tick_params(which="both", length=0)
-    ax.add_patch(plt.Rectangle((-0.5, -0.5), 4, 1, fill=False, ec=ORANGE, lw=2.5))
-    save(fig, "testmix")
+    ax.add_patch(plt.Rectangle((-0.5, -0.5), ncols, 1, fill=False, ec=ORANGE, lw=2.5))
+    save(fig, name)
 
 
 # 10. Defer dumbbell ---------------------------------------------------------------------------------------
 def defer():
-    rows = [("Baseline", 85.4, 87.1, "11/7"), ("Baseline DA + sep. HA", 85.4, 89.2, "14/5"), ("H3a", 85.8, 88.3, "8/2"),
+    rows = [("Baseline", 85.4, 87.1, "11/7"), ("Baseline DA + our HA", 85.4, 89.2, "14/5"), ("H3a", 85.8, 88.3, "8/2"),
             ("H3b", 74.6, 78.3, "14/5"), ("H4b", 82.9, 88.8, "20/6"), ("H4c joint", 84.2, 87.5, "9/1"),
             ("H4c frozen", 82.1, 88.8, "18/2*")]
     fig, ax = plt.subplots(figsize=(8.0, 4.4))
@@ -281,22 +285,26 @@ def defer():
 
 # 11. Hidden-HA ablation ---------------------------------------------------------------------------------
 def hidden():
-    fig, ax = plt.subplots(figsize=(7.4, 3.9))
+    """A4a (trained with the HA, hidden at test) and A7 (solo DA, never saw the HA)."""
+    fig, ax = plt.subplots(figsize=(8.6, 3.9))
     clean(ax)
-    groups = ["Baseline DA", "H3a DA"]
-    shown = [85.4, 85.8]
-    hid = [59.2, 73.3]
-    ha = [89.6, 87.5]
-    x = np.arange(2)
+    groups = ["Baseline DA", "H3a DA", "Solo DA (A7)\nnever saw the HA"]
+    shown = [85.4, 85.8, None]
+    hid = [59.2, 73.3, 70.4]
+    ha = [89.6, 87.5, 83.3]
+    x = np.arange(3)
     w = 0.26
-    b1 = ax.bar(x - w - 0.02, shown, w, color=BLUE, label="DA diagnosis, HA shown")
-    b2 = ax.bar(x, hid, w, color=GRAY, label="DA diagnosis, HA hidden")
-    b3 = ax.bar(x + w + 0.02, ha, w, color=ORANGE, label="HA's answer from the same tests")
-    for bars in (b1, b2, b3):
-        for b in bars:
-            ax.text(b.get_x() + b.get_width() / 2, b.get_height() + 1, f"{b.get_height()}", ha="center", fontsize=12)
+    for i in range(3):
+        bars = []
+        if shown[i] is not None:
+            bars.append(ax.bar(x[i] - w - 0.02, shown[i], w, color=BLUE, label="DA diagnosis, HA shown" if i == 0 else None)[0])
+        bars.append(ax.bar(x[i], hid[i], w, color=GRAY, label="DA diagnosis, HA hidden" if i == 0 else None)[0])
+        bars.append(ax.bar(x[i] + w + 0.02, ha[i], w, color=ORANGE, label="HA's answer from the same tests" if i == 0 else None)[0])
+        for bar in bars:
+            ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 1, f"{bar.get_height()}", ha="center", fontsize=12)
     ax.text(0, 30, "−26.2", ha="center", color="white", fontsize=12, fontweight="bold")
     ax.text(1, 38, "−12.5", ha="center", color="white", fontsize=12, fontweight="bold")
+    ax.text(2 - w - 0.02, 4, "n/a", ha="center", color=MUTED, fontsize=11)
     ax.set_xticks(x, groups, fontsize=12)
     ax.set_ylim(0, 105)
     ax.set_ylabel("Test accuracy (%)")
@@ -309,6 +317,98 @@ JOINT = {0: (4.6, 0.95), 100: (37.3, 1.71), 200: (58.8, 1.92), 300: (61.3, 1.89)
          500: (67.7, 1.57), 600: (67.9, 1.66), 700: (64.3, 1.94), 800: (59.8, 1.80), 900: (66.6, 1.71),
          1000: (70.1, 1.49), 1100: (68.8, 1.26), 1200: (68.6, 0.17), 1300: (71.6, 0.15), 1400: (74.4, 0.06),
          1500: (75.1, 0.04), 1600: (74.5, 0.06), 1700: (73.1, 0.11), 1800: (75.3, 0.05), 1900: (72.9, 0.07)}
+
+
+def h4():
+    """H4a (HAs alone on the baseline DA's records) and H4b/H4c (whole systems), docs/RESULTS_STORY.md."""
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(15.6, 4.3), gridspec_kw={"width_ratios": [1, 1.1, 0.5]})
+    for ax in (a, b, c):
+        clean(ax)
+    names = ["Shared-adapter\nHA", "Fine-tuned\nHA (H2)", "CLM HA\n(H4a)", "CLM heads on\nplain Llama"]
+    vals = [87.9, 88.8, 89.2, 85.4]
+    cols = [GRAY, ORANGE, BLUE, LIGHT]
+    a.bar(range(4), vals, 0.62, color=cols, edgecolor=[GRAY, ORANGE, BLUE, GRAY])
+    for i, v in enumerate(vals):
+        a.text(i, v + 0.4, f"{v:.1f}", ha="center", fontsize=12, fontweight="bold" if i == 2 else "normal")
+    a.annotate("", xy=(2, 91.3), xytext=(1, 91.3), arrowprops=dict(arrowstyle="-", color=INK, lw=1.2))
+    a.text(1.5, 92.0, "+0.4 [−1.3, +2.1]\nnon-inferior (margin −3)", ha="center", va="bottom", fontsize=10.5)
+    a.set_xticks(range(4), names, fontsize=11)
+    a.set_ylim(70, 97)
+    a.set_ylabel("HA accuracy (%)")
+    a.set_title("H4a · the HA alone (same records)", loc="left")
+
+    names = ["Baseline", "Baseline DA\n+ CLM HA (H4b)", "New DA,\nCLM frozen", "New DA,\nCLM learning"]
+    vals = [85.4, 82.9, 82.1, 84.2]
+    cols = [BLUE, GRAY, GRAY, ORANGE]
+    lo_hi = [wilson(v) for v in vals]
+    err = [[v - lo for v, (lo, hi) in zip(vals, lo_hi)], [hi - v for v, (lo, hi) in zip(vals, lo_hi)]]
+    b.bar(range(4), vals, 0.62, color=cols)
+    b.errorbar(range(4), vals, yerr=err, fmt="none", ecolor=INK, elinewidth=1.2, capsize=4)
+    for i, v in enumerate(vals):
+        b.text(i + 0.33, v - 2.5, f"{v:.1f}", ha="left", fontsize=12, color=INK)
+    b.annotate("", xy=(3, 90.8), xytext=(2, 90.8), arrowprops=dict(arrowstyle="-", color=INK, lw=1.2))
+    b.text(2.5, 91.5, "H4c: +2.1 [−2.5, +6.7]\np = 0.47, n.s.", ha="center", va="bottom", fontsize=10.5)
+    b.set_xticks(range(4), names, fontsize=11)
+    b.set_ylim(70, 97)
+    b.set_ylabel("System accuracy (%)")
+    b.set_title("H4b / H4c · the whole system", loc="left")
+
+    # Confidence quality on the test set: the HA's final confidence vs whether its hypothesis is right.
+    c.bar([0, 1], [0.750, 0.915], 0.6, color=[GRAY, BLUE])
+    for i, v in enumerate([0.750, 0.915]):
+        c.text(i, v + 0.01, f"{v:.3f}", ha="center", fontsize=12, fontweight="bold" if i else "normal")
+    c.axhline(0.5, color=MUTED, ls=":", lw=1.5)
+    c.set_xticks([0, 1], ["Shared-adapter\nHA (baseline)", "CLM HA\n(H4b)"], fontsize=11)
+    c.set_ylim(0.4, 1.0)
+    c.set_ylabel("Right-vs-wrong AUROC (0.5 = chance)")
+    c.set_title("Confidence quality", loc="left")
+    fig.tight_layout(w_pad=3)
+    save(fig, "h4")
+
+
+# Baseline (attempt 2) HA confidence at every validation step: scripts/confidence_curve.py, job 53389327
+# (outputs/confidence_curve.csv). Every scored HA call; validation = 240 patients x 4 rollouts at T = 0.9.
+CONF_STEPS = [0, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700,
+              1800, 1900, 1920]
+CONF_ACC = [67.4, 68.3, 67.7, 67.1, 66.8, 70.2, 70.8, 65.9, 64.3, 58.6, 61.4, 70.0, 67.6, 66.5, 72.9, 71.5, 64.7,
+            66.9, 67.6, 69.1, 67.8]
+CONF_MEAN = [66.6, 68.3, 74.2, 71.8, 72.5, 72.7, 84.6, 84.4, 84.0, 71.9, 70.6, 81.7, 79.6, 80.5, 94.3, 82.8, 79.5,
+             84.0, 97.7, 95.4, 95.6]
+CONF_ECE = [5.8, 6.7, 7.7, 7.3, 6.9, 7.2, 13.9, 18.5, 19.7, 21.2, 15.8, 13.4, 20.9, 22.2, 22.1, 12.2, 15.6, 17.5,
+            30.4, 27.0, 28.2]
+CONF_AUROC = [0.694, 0.712, 0.704, 0.716, 0.712, 0.724, 0.720, 0.683, 0.674, 0.719, 0.742, 0.754, 0.715, 0.684,
+              0.664, 0.731, 0.683, 0.653, 0.537, 0.586, 0.571]
+
+
+def confidence_curve():
+    fig, axes = plt.subplots(1, 3, figsize=(13.0, 3.9))
+    for ax in axes:
+        clean(ax, "y")
+        ax.axvline(600, color=GRAY, ls="--", lw=1.2)
+        ax.set_xlabel("Patients trained on (steps)")
+        ax.set_xticks([0, 600, 1200, 1800])
+    a = axes[0]
+    a.fill_between(CONF_STEPS, CONF_ACC, CONF_MEAN, where=[m >= c for m, c in zip(CONF_MEAN, CONF_ACC)],
+                   color=ORANGE, alpha=0.15, lw=0)
+    a.plot(CONF_STEPS, CONF_MEAN, color=ORANGE, lw=2.4, marker="o", ms=4, label="mean confidence")
+    a.plot(CONF_STEPS, CONF_ACC, color=BLUE, lw=2.4, marker="o", ms=4, label="HA accuracy")
+    a.set_ylim(50, 100)
+    a.set_title("Overconfidence grows", loc="left")
+    a.set_ylabel("%")
+    a.legend(frameon=False, loc="upper left", fontsize=11)
+    b = axes[1]
+    b.plot(CONF_STEPS, CONF_ECE, color=ORANGE, lw=2.4, marker="o", ms=4)
+    b.set_ylim(0, 35)
+    b.text(630, 32, "step 600 (chosen)", fontsize=10, color=MUTED)
+    b.set_title("Calibration error (ECE, %) ↑", loc="left")
+    c = axes[2]
+    c.plot(CONF_STEPS, CONF_AUROC, color=BLUE, lw=2.4, marker="o", ms=4)
+    c.axhline(0.5, color=MUTED, ls=":", lw=1.5)
+    c.text(1920, 0.515, "0.5 = no signal", ha="right", fontsize=10, color=MUTED)
+    c.set_ylim(0.45, 0.8)
+    c.set_title("Right-vs-wrong AUROC ↓", loc="left")
+    fig.tight_layout()
+    save(fig, "confidence_curve")
 
 
 def drift():
@@ -361,6 +461,6 @@ def external():
 
 
 if __name__ == "__main__":
-    cohort(); hager(); lacdm(); ldtl(); repro(); h1(); h2(); acc_cost(); acc_cost(True, "acc_cost_defer")
-    testmix(); defer(); hidden(); drift(); external()
+    cohort(); hager(); lacdm(); ldtl(); repro(); h1(); h2(); acc_cost(only={"Baseline", "H3a", "H3b"})
+    acc_cost(True, "acc_cost_defer", only=set(SYS) - {"H3d"}); testmix(3); defer(); hidden(); h4(); confidence_curve(); drift(); external()
     print(sorted(p.name for p in OUT.glob("*.png")))
