@@ -23,10 +23,9 @@ the paper appeared in the ICML proceedings.
   needed: shared-authorship symbols (`[equal]` plus a footnote) if any authors share a position.
 - **Author Contributions:** Piyush Chaudhari's contribution.
 - **Acknowledgements:** Dr. Liu and the group, if appropriate.
-- **A7** (solo DA) results in Section 5.6, once the test run finishes. (H3d is done.)
 - **References marked `TODO: verify`** in `references.bib` (DiagGym, Sequential Diagnosis, the
-  Contrastive-LM blog post, the Liu et al. author list, the LA-CDM venue): confirm titles and authors
-  before submitting. Hager et al. and LDTL have been checked against their sources.
+  Liu et al. author list, the LA-CDM venue): confirm titles and authors
+  before submitting. Hager et al., LDTL and the Contrastive-LM work have been checked against their sources.
 - Check the page count after compiling (target 7–9 pages). If it is short, the natural additions are an
   appendix figure (the H4 validation curves, `weekly_reports/week_9/h4_validation.png`) or a short
   per-disease analysis.
